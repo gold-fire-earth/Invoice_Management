@@ -1,0 +1,28 @@
+# 故事一·一台服务器多账号：app + Caddy（自动 HTTPS）
+# 用法：cd deploy && vim Caddyfile（改成你的域名）&& docker compose up -d
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    environment:
+      - INVOICE_DATA_DIR=/data
+      - TZ=Asia/Shanghai
+    volumes:
+      - ./data:/data          # 发票数据库 + 附件全在这（备份单元）
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
+  caddy_config:

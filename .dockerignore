@@ -1,0 +1,10 @@
+# 构建上下文里不需要的东西
+data/
+mockups/
+obsidian-notes/
+**/__pycache__/
+**/.venv/
+web/node_modules/
+web/dist/
+.DS_Store
+*.pyc

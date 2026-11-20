@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>发票盒 · Invoice Ledger</title>
+  <script>
+    // 提前应用主题，避免明暗闪烁
+    document.documentElement.dataset.theme = localStorage.getItem("theme") || "light";
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+# 改成你的域名；DNS A 记录指到本机后，Caddy 自动签发/续期证书
+fapiao.example.com {
+	encode gzip
+	reverse_proxy app:8000
+}

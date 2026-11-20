@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pypdfium2
+opencv-python-headless
+numpy
+pillow
+openpyxl
+argon2-cffi
+pyzipper
+requests
