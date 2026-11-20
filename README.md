@@ -4,7 +4,7 @@
 
 ## 项目概览
 
-**它解决什么**：把散落在微信/邮箱/相册里的发票收据收进一个本地台账——原件永久存档（内容寻址去重）、字段结构化（机器解析预填 + 人工确认）、随取随用（多维筛选/搜索/导出规划中），并跟踪每张票的报销状态。
+**它解决什么**：把散落在微信/邮箱/相册里的发票收据收进一个本地台账——原件永久存档（内容寻址去重）、字段结构化（机器解析预填 + 人工确认）、随取随用（多维筛选/搜索/导出），并跟踪每张票的报销状态。
 
 **当前状态**：**已可上云**——多用户（会话认证 + 数据隔离）与容器化部署（Docker + Caddy HTTPS + 热备份）均已完成并实测，部署手册见 [deploy/README.md](deploy/README.md)；安全模型与「不做零知识加密」的诚实声明见 [obsidian-notes/05-部署运维.md](obsidian-notes/05-部署运维.md)。
 
@@ -25,7 +25,7 @@
 | [02-数据设计](obsidian-notes/02-数据设计.md) | 表结构、**唯一索引 NULL 陷阱**、迁移策略 |
 | [03-API设计](obsidian-notes/03-API设计.md) | 端点、查询参数、错误约定、stats 形状 |
 | [04-核心算法](obsidian-notes/04-核心算法.md) | 解析流水线：二维码/正则/铁路票，验证状态 |
-| [05-部署运维](obsidian-notes/05-部署运维.md) | 运行/备份/云部署规划/安全模型 |
+| [05-部署运维](obsidian-notes/05-部署运维.md) | 运行/备份/云部署/安全模型 |
 | [06-开发指南](obsidian-notes/06-开发指南.md) | 环境测试、代码约定、**设计纪律**、改动配方、待办 |
 | [07-踩坑记录](obsidian-notes/07-踩坑记录.md) | 现象→原因→解法→教训（改代码前先翻） |
 | [08-变更日志](obsidian-notes/08-变更日志.md) | 按时间倒序的全部变更 |
@@ -83,16 +83,21 @@ npm run dev
 
 ```
 ├── server/
-│   ├── main.py            # FastAPI 入口（绑 127.0.0.1，无认证）
-│   ├── db.py              # sqlite3 连接（WAL）与初始化
-│   ├── schema.sql         # 全部表结构（PRAGMA user_version 记版本）
+│   ├── main.py            # FastAPI 入口（会话认证、安全响应头、生产静态伺服）
+│   ├── auth.py            # argon2、服务端 session、登录限速、current_user 依赖
+│   ├── db.py              # sqlite3 连接（WAL）与版本迁移
+│   ├── schema.sql         # 全部表结构（user_version 由 db.py 管理）
 │   ├── storage.py         # 附件内容寻址落盘 files/ab/cd/<sha256>.<ext>
-│   ├── e2e_parse_check.py # 解析端点端到端自检脚本
+│   ├── backup.py          # 热备份（VACUUM INTO + 附件归档 + 轮转）
+│   ├── e2e_*_check.py     # 认证/解析/导出/杂项端到端自检
 │   ├── routers/
+│   │   ├── auth.py        # 初始化管理员 / 登录 / 登出 / 改密
+│   │   ├── admin.py       # 用户管理（仅 admin）
 │   │   ├── companies.py   # 公司 CRUD
 │   │   ├── invoices.py    # 录入/筛选分页/搜索/PATCH/回收站/parse
 │   │   ├── files.py       # 上传/下载/预览
-│   │   └── stats.py       # 概览聚合
+│   │   ├── stats.py       # 概览聚合
+│   │   └── export.py      # xlsx 清单 / zip 原件包（可选 AES）
 │   └── parsing/
 │       ├── pipeline.py    # 嗅探分发：二维码 → 文本 → 铁路票
 │       ├── qr.py          # 二维码解码 + 数电票逗号串字段提取
@@ -100,15 +105,23 @@ npm run dev
 │       ├── invoice_text.py# 数电票/增值税票正则
 │       └── railway.py     # 12306 客票（含自动行程备注）
 ├── web/                   # Vue 3 前端（报纸风台账）
+├── deploy/                # Dockerfile / docker-compose / Caddyfile / 部署手册
 ├── data/                  # 运行时数据：invoice.db + files/（gitignore）
 └── mockups/               # 设计静态稿（纸墨台账）
 ```
 
 ## API 一览
 
+除认证端点与 `/api/health` 外，所有业务端点都要携带会话 cookie；数据按 owner 隔离，越权返回 404。
+
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| POST | `/api/companies` | 建公司（报销抬头） |
+| GET | `/api/auth/status` | 启动探测：当前用户 / 是否需要初始化管理员 |
+| POST | `/api/auth/bootstrap` | 初始化首个管理员（仅当无用户时，认领存量数据） |
+| POST | `/api/auth/login` | 登录（httpOnly cookie；5 错锁 5 分钟） |
+| POST | `/api/auth/logout` | 登出并清会话 |
+| GET/POST | `/api/admin/users` | 用户管理（仅 admin；PATCH/DELETE 同前缀） |
+| GET/POST | `/api/companies` | 公司列表（带发票数）/ 建公司（报销抬头） |
 | GET | `/api/invoices?month&period&type&status&substitute&q&trashed&page` | 列表：筛选+搜索+分页；`q` 支持金额精确命中 |
 | POST | `/api/invoices` | 录入（可带 `file_ids` 挂附件）；同号 409 并返回已存在 id |
 | PATCH | `/api/invoices/{id}` | 行内编辑 / 追加附件 / 改状态 |
@@ -118,7 +131,7 @@ npm run dev
 | POST | `/api/files/upload` | multipart 多文件上传，内容寻址去重 |
 | GET | `/api/files/{id}/download·preview` | 下载 / 内联预览 |
 | GET | `/api/stats?company_id&month` | 概览：总额/替代票/待核对/状态/类型/本月三口径 |
-| GET | `/api/export?format=xlsx\|zip&…筛选` | 导出清单/原件包；`ids=` 按选中导出 |
+| GET | `/api/export?format=xlsx\|zip&…筛选` | 导出清单/原件包；`ids=` 按选中导出，`password=` 加密 zip |
 
 ## 数据与备份
 
@@ -144,12 +157,13 @@ npm run dev
 - [x] 里程碑 1–2：schema、CRUD、筛选、回收站、附件哈希存储
 - [x] 里程碑 3：解析流水线（二维码/文本/铁路票）
 - [x] 前端：报纸风台账 + 录入弹窗 + 概览 + 设置
-- [x] 里程碑 4：导出 xlsx + 原件 zip（报纸风对账单 PDF 待做）
+- [x] 里程碑 4：导出 xlsx + 原件 zip
 - [x] 里程碑 5：多用户——argon2 会话认证、owner 数据隔离、登录限速、初始化管理员（认领存量数据）、admin 用户管理
 - [x] 里程碑 6：容器化与部署——单镜像（含前端静态伺服）、docker-compose + Caddy 自动 HTTPS、热备份脚本（快照+轮转）、回收站 30 天自动清除；**容器冒烟实测通过**，部署手册见 [deploy/README.md](deploy/README.md)
-- [ ] 里程碑 5：多用户（users 表、argon2、httpOnly session、owner 数据隔离、登录限速）
-- [ ] 里程碑 6：云部署（Docker + Caddy 自动 HTTPS、夜备加密上云）
+- [ ] 真票验证解析管线（上线前置条件）
+- [ ] 报纸风对账单 PDF 导出
 - [ ] 解析增强：OFD 结构化、macOS Vision 本地 OCR（拍照件）
+- [ ] pytest 正式化（当前为封闭式 E2E 脚本）
 
 ## 部署与安全模型（上线给他人用之前必读）
 
@@ -157,7 +171,7 @@ npm run dev
 
 | 要防什么 | 手段 | 状态 |
 |---|---|---|
-| 传输窃听 | Caddy 自动 HTTPS | 里程碑 6 |
+| 传输窃听 | Caddy 自动 HTTPS | ✅ 已实现（`deploy/`） |
 | 磁盘被偷 | 静态加密（LUKS/SQLCipher） | 可选 |
 | 部署者偷看 | 技术上无法完全防止（解析流水线需读明文） | 见下 |
 
