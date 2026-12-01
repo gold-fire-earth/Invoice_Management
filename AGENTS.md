@@ -4,7 +4,7 @@
 
 ## 一句话
 
-发票盒：发票归档与报销追踪，FastAPI + SQLite + Vue 3（报纸风台账，无组件库）。**已上线运行**（云服务器，开放自助注册，2026-12-01），多用户（会话认证 + owner 隔离）、移动端响应式（≤720px）、容器化与云部署均已完成。
+发票盒：发票归档与报销追踪，FastAPI + SQLite + Vue 3（报纸风台账，无组件库）。**已上线运行**（云服务器，2026-12-01），**认证已切统一身份 `id.wayne-apps.online`**（授权码 + PKCE，本地登录仅作 break-glass），多用户（会话认证 + owner 隔离）、移动端响应式（≤720px）、容器化与云部署均已完成。
 
 ## 跑起来
 
@@ -34,9 +34,11 @@ cd web && npm run dev          # :5173，/api 自动代理
 8. **附件响应 MIME 只能从存储扩展名推导**（`storage.mime_of`），绝不使用上传者声明的 content_type——防存储型 XSS（05 安全表）
 9. **自助注册默认开放（线上也是），但只创建 `role=user`**，绝不可注册出 admin、不碰存量数据；首个管理员仍只走 `/auth/bootstrap`。`ALLOW_REGISTRATION=0` 可关
 10. **窄屏改动只在 `app.css` 末尾的 `@media (max-width:720px)` 里做**；新增表格/工具栏沿用 `.cell-*`/`.toolbar`/`.sheet.scroll` class，别让 11 列表格在手机上撑破页面
+11. **`ID_CLIENT_SECRET` 只进服务端**（不进前端 bundle、不进日志）；SSO 契约不许放宽：state 校验、PKCE S256、code 一次性、`redirect_uri` 精确匹配，缺一不可
+12. **本地登录是 break-glass，不能删**：SSO 开启且 `ALLOW_LOCAL_LOGIN=0` 时本地 login/register/bootstrap 一律 403；**`ID_BASE` 为空时行为必须与本地模式完全一致**
 
 ## 下一步（按优先级）
 
-注册防滥用（邀请码/邮箱验证）与附件配额 → 真票验证解析 → 对账单 PDF → OFD/OCR。多用户+自助注册、真实 IP 限速（2026-12-01）、移动端响应式、导出、容器化均已完成，部署手册在 [deploy/README.md](deploy/README.md)。完整待办在 06 末尾。**PWA / App 明确不做**（2026-12-01：门户内小功能，网页访问即可）。
+注册防滥用（邀请码/邮箱验证）与附件配额 → 真票验证解析 → 对账单 PDF → OFD/OCR。多用户+自助注册、统一身份 SSO（2026-12-01）、真实 IP 限速、移动端响应式、导出、容器化均已完成，部署手册在 [deploy/README.md](deploy/README.md)。完整待办在 06 末尾。**PWA / App 明确不做**（2026-12-01：门户内小功能，网页访问即可）。
 
 **每装一个 pip 包，当场更新 requirements.txt**（踩过：argon2 漏写导致镜像启动即崩，07 #9）。

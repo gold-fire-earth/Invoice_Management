@@ -6,7 +6,7 @@ import OverviewPage from "./pages/OverviewPage.vue";
 import SettingsPage from "./pages/SettingsPage.vue";
 import LoginPage from "./pages/LoginPage.vue";
 import { store } from "./store";
-import api from "./api";
+import api, { setSsoEnabled } from "./api";
 import "./app.css";
 
 const router = createRouter({
@@ -28,7 +28,11 @@ router.beforeEach((to) => {
 // 先问一次会话状态再挂载，避免登录页闪现
 (async () => {
   try {
-    store.user = (await api("/auth/status")).user;
+    const st = await api("/auth/status");
+    store.user = st.user;
+    store.sso = st.sso || store.sso;
+    store.allowLocalLogin = st.allow_local_login !== false;
+    setSsoEnabled(!!store.sso?.enabled);
   } catch {
     store.user = null;
   }

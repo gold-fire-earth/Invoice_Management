@@ -6,7 +6,7 @@
 
 **它解决什么**：把散落在微信/邮箱/相册里的发票收据收进一个本地台账——原件永久存档（内容寻址去重）、字段结构化（机器解析预填 + 人工确认）、随取随用（多维筛选/搜索/导出），并跟踪每张票的报销状态。
 
-**当前状态**：**已上线运行**——部署在云服务器，**开放自助注册**（登录页随时注册，数据按账号隔离）；多用户、容器化、热备份均已实测。**开发与部署分工见 [obsidian-notes/09-职责分工与上线流程.md](obsidian-notes/09-职责分工与上线流程.md)**：本仓库只负责代码与设计，线上 `git pull` 与 Caddy 配置由部署侧执行。安全模型与「不做零知识加密」的诚实声明见 [obsidian-notes/05-部署运维.md](obsidian-notes/05-部署运维.md)。
+**当前状态**：**已上线运行**——部署在云服务器，**开放自助注册**（登录页随时注册，数据按账号隔离）；多用户、容器化、热备份均已实测。**认证已接入统一身份 [id.wayne-apps.online](https://id.wayne-apps.online)**（2026-12-01，门户通行证；本地密码登录降级为 break-glass）。**开发与部署分工见 [obsidian-notes/09-职责分工与上线流程.md](obsidian-notes/09-职责分工与上线流程.md)**：本仓库只负责代码与设计，线上 `git pull` 与 Caddy 配置由部署侧执行。安全模型与「不做零知识加密」的诚实声明见 [obsidian-notes/05-部署运维.md](obsidian-notes/05-部署运维.md)。
 
 **核心工作流**：拖入 PDF/OFD/图片 → 解析流水线自动预填（二维码 → PDF 文本 → 铁路票模板三级兜底）→ 确认表单过目（机器带出的字段带「自」标记）→ 入库（同号发票被唯一索引拦下，防重复报销）。
 
@@ -86,13 +86,15 @@ npm run dev
 ├── server/
 │   ├── main.py            # FastAPI 入口（会话认证、安全响应头、生产静态伺服）
 │   ├── auth.py            # argon2、服务端 session、登录限速、current_user 依赖
+│   ├── sso.py             # 统一身份客户端：state/PKCE、换令牌、/api/me、登出
 │   ├── db.py              # sqlite3 连接（WAL）与版本迁移
 │   ├── schema.sql         # 全部表结构（user_version 由 db.py 管理）
 │   ├── storage.py         # 附件内容寻址落盘 files/ab/cd/<sha256>.<ext>
 │   ├── backup.py          # 热备份（VACUUM INTO + 附件归档 + 轮转）
 │   ├── e2e_*_check.py     # 认证/解析/导出/杂项端到端自检
 │   ├── routers/
-│   │   ├── auth.py        # 初始化管理员 / 登录 / 登出 / 改密
+│   │   ├── auth.py        # 初始化管理员 / 登录 / 登出 / 改密（break-glass）
+│   │   ├── sso.py         # /auth/login、/auth/callback、/auth/logout + 错误页
 │   │   ├── admin.py       # 用户管理（仅 admin）
 │   │   ├── companies.py   # 公司 CRUD
 │   │   ├── invoices.py    # 录入/筛选分页/搜索/PATCH/回收站/parse
@@ -117,7 +119,8 @@ npm run dev
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/auth/status` | 启动探测：当前用户 / 是否需要初始化管理员 |
+| GET | `/api/auth/status` | 启动探测：当前用户 / 是否需要初始化管理员 / SSO 与本地登录开关 |
+| GET | `/auth/login` · `/auth/callback` · `/auth/logout` | 统一身份授权码 + PKCE 往返、登出（根路径，非 /api） |
 | POST | `/api/auth/bootstrap` | 初始化首个管理员（仅当无用户时，认领存量数据） |
 | POST | `/api/auth/register` | 自助注册（默认开放；只建普通用户；`ALLOW_REGISTRATION=0` 可关） |
 | POST | `/api/auth/login` | 登录（httpOnly cookie；5 错锁 5 分钟） |
@@ -162,6 +165,7 @@ npm run dev
 - [x] 里程碑 4：导出 xlsx + 原件 zip
 - [x] 里程碑 5：多用户——argon2 会话认证、owner 数据隔离、登录限速、初始化管理员（认领存量数据）、admin 用户管理
 - [x] 里程碑 6：容器化与部署——单镜像（含前端静态伺服）、docker-compose + Caddy 自动 HTTPS、热备份脚本（快照+轮转）、回收站 30 天自动清除；**容器冒烟实测通过**，部署手册见 [deploy/README.md](deploy/README.md)
+- [x] 统一身份 SSO（id.wayne-apps.online，授权码 + PKCE + 审计，2026-12-01）
 - [x] 真实 IP 限速（注册与登录锁定，2026-12-01）
 - [ ] 注册防滥用（邀请码/邮箱验证）与附件配额
 - [ ] ~~PWA / 移动 App~~（2026-12-01 决定不做：门户内小功能，网页访问即可）

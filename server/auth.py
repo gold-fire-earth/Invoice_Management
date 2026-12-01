@@ -93,6 +93,9 @@ def hash_password(password: str) -> str:
 
 
 def verify_password(stored_hash: str, password: str) -> bool:
+    # SSO 用户的 password_hash 是空串：任何本地密码都不匹配，且不抛异常
+    if not stored_hash:
+        return False
     try:
         return _ph.verify(stored_hash, password)
     except VerifyMismatchError:
@@ -121,6 +124,21 @@ def record_fail(key: tuple[str, str]) -> None:
 
 def clear_fail(key: tuple[str, str]) -> None:
     _failures.pop(key, None)
+
+
+def record_auth_event(db, event: str, *, user_id=None, external_id=None,
+                       ip=None, user_agent=None, success=True, detail=None) -> None:
+    """登录/登出审计。写失败不能影响认证流程，因此吞掉异常。"""
+    try:
+        with db:
+            db.execute(
+                "INSERT INTO auth_event"
+                " (user_id, external_id, event, ip, user_agent, success, detail)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (user_id, external_id, event, ip, (user_agent or "")[:300],
+                 1 if success else 0, detail))
+    except Exception:
+        pass
 
 
 def create_session(db, user_id: int) -> str:

@@ -7,12 +7,17 @@ import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+from urllib.parse import quote
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
-from db import SERVER_DIR, init_db, sweep_orphan_files, sweep_trashed
-from routers import admin, auth, companies, export, files, invoices, stats
+from auth import COOKIE_NAME, resolve_user
+from db import SERVER_DIR, connect, init_db, sweep_orphan_files, sweep_trashed
+from routers import admin, auth, companies, export, files, invoices, stats, sso
+from sso import SSO_ENABLED
 
 
 @asynccontextmanager
@@ -40,6 +45,29 @@ def health():
 
 
 @app.middleware("http")
+async def sso_entry_gate(request, call_next):
+    """SSO 开启时，未登录的页面入口直接 302 到统一登录（免去 SPA 先渲染再跳）。
+
+    只拦 GET "/"：静态资源与 /api 不受影响；?local=1 是 break-glass 的逃生门，
+    让管理员能回到本地登录页（错误页里有这个链接）。
+    """
+    if (SSO_ENABLED and request.method == "GET"
+            and request.url.path == "/"
+            and request.query_params.get("local") != "1"):
+        token = request.cookies.get(COOKIE_NAME)
+        me = None
+        if token:
+            conn = connect()
+            try:
+                me = resolve_user(conn, token)
+            finally:
+                conn.close()
+        if not me:
+            return RedirectResponse(f"/auth/login?next={quote('/')}", status_code=302)
+    return await call_next(request)
+
+
+@app.middleware("http")
 async def security_headers(request, call_next):
     """基础安全头。CSP 先不加（Swagger 内联脚本会被打断），nosniff 已挡住 MIME 嗅探。"""
     resp = await call_next(request)
@@ -56,6 +84,7 @@ app.include_router(invoices.router)
 app.include_router(files.router)
 app.include_router(stats.router)
 app.include_router(export.router)
+app.include_router(sso.router)
 
 # 生产形态：伺服前端构建产物（本地开发走 Vite :5173，此目录不存在则跳过）
 WEB_DIST = Path(os.environ.get("WEB_DIST") or SERVER_DIR.parent / "web" / "dist")

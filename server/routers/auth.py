@@ -7,9 +7,10 @@ from pydantic import BaseModel
 
 from auth import (COOKIE_NAME, clear_fail, client_ip, create_session,
                   current_user, hash_password, is_locked, kill_sessions,
-                  record_fail, resolve_user, set_session_cookie,
-                  verify_password, _client_key)
+                  record_auth_event, record_fail, resolve_user,
+                  set_session_cookie, verify_password, _client_key)
 from db import get_db, sweep_orphan_files, sweep_trashed
+from sso import SSO_ENABLED, local_login_allowed
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -53,6 +54,20 @@ class ChangePasswordIn(BaseModel):
     new_password: str
 
 
+def _require_local_login() -> None:
+    """SSO 开启且未保留本地登录时，用户名密码通道一律 403（break-glass 开关）。"""
+    if not local_login_allowed():
+        raise HTTPException(403, "请使用统一通行证登录")
+
+
+def _audit(db, request, event: str, *, user_id=None, external_id=None,
+           success=True, detail=None) -> None:
+    record_auth_event(
+        db, event, user_id=user_id, external_id=external_id,
+        ip=client_ip(request), user_agent=request.headers.get("user-agent"),
+        success=success, detail=detail)
+
+
 def _check_credentials(username: str, password: str) -> None:
     username = username.strip()
     if not (2 <= len(username) <= 30):
@@ -77,13 +92,23 @@ def status(request: Request, db=Depends(get_db)):
     """免认证：前端启动时问一次——有没有登录、要不要初始化管理员、能否自助注册。"""
     me = resolve_user(db, request.cookies.get(COOKIE_NAME))
     users = db.execute("SELECT COUNT(*) FROM user").fetchone()[0]
-    return {"user": me, "needs_bootstrap": users == 0,
-            "allow_registration": ALLOW_REGISTRATION}
+    return {
+        "user": me,
+        "needs_bootstrap": users == 0,
+        "allow_registration": ALLOW_REGISTRATION,
+        "allow_local_login": local_login_allowed(),
+        "sso": {
+            "enabled": SSO_ENABLED,
+            "login_url": "/auth/login",
+            "logout_url": "/auth/logout",
+        },
+    }
 
 
 @router.post("/bootstrap", status_code=201)
 def bootstrap(body: BootstrapIn, request: Request, response: Response, db=Depends(get_db)):
     """首个管理员只能在没有任何用户时创建，并认领本地单人时期的存量数据。"""
+    _require_local_login()
     if db.execute("SELECT COUNT(*) FROM user").fetchone()[0]:
         raise HTTPException(409, "管理员已初始化")
     _check_credentials(body.username, body.password)
@@ -97,6 +122,7 @@ def bootstrap(body: BootstrapIn, request: Request, response: Response, db=Depend
         db.execute("UPDATE invoice_file SET owner_id = ? WHERE owner_id IS NULL", (uid,))
     token = create_session(db, uid)
     set_session_cookie(response, request, token)
+    _audit(db, request, "bootstrap", user_id=uid)
     me = resolve_user(db, token)
     return {"user": me}
 
@@ -108,6 +134,7 @@ def register(body: RegisterIn, request: Request, response: Response, db=Depends(
     首个管理员仍走 /bootstrap；注册不改变任何既有账号，也不触碰存量数据。
     用户名全局唯一，密码规则与 bootstrap/admin 开户一致。
     """
+    _require_local_login()
     if not ALLOW_REGISTRATION:
         raise HTTPException(403, "本站未开放自助注册，请联系管理员开户")
     ip = client_ip(request)
@@ -126,23 +153,30 @@ def register(body: RegisterIn, request: Request, response: Response, db=Depends(
     _reg_log.setdefault(ip, []).append(time.time())
     token = create_session(db, uid)
     set_session_cookie(response, request, token)
+    _audit(db, request, "register", user_id=uid)
     return {"user": resolve_user(db, token)}
 
 
 @router.post("/login")
 def login(body: LoginIn, request: Request, response: Response, db=Depends(get_db)):
+    _require_local_login()
     key = _client_key(request, body.username)
     if is_locked(key):
+        _audit(db, request, "login", success=False, detail="locked")
         raise HTTPException(429, "失败次数过多，请 5 分钟后再试")
     row = db.execute("SELECT * FROM user WHERE username = ?", (body.username.strip(),)).fetchone()
     if not row or not verify_password(row["password_hash"], body.password):
         record_fail(key)
+        _audit(db, request, "login", success=False, detail="bad_credentials")
         raise HTTPException(401, "用户名或密码错误")
     if row["disabled"]:
+        _audit(db, request, "login", user_id=row["id"], success=False, detail="disabled")
         raise HTTPException(403, "账号已停用，请联系管理员")
     clear_fail(key)
     token = create_session(db, row["id"])
     set_session_cookie(response, request, token)
+    _audit(db, request, "login", user_id=row["id"],
+           external_id=row["external_id"], success=True)
     # 登录时顺带做例行清扫（单人低频服务，够用了）
     sweep_trashed()
     sweep_orphan_files()
@@ -153,8 +187,14 @@ def login(body: LoginIn, request: Request, response: Response, db=Depends(get_db
 def logout(request: Request, response: Response, db=Depends(get_db)):
     token = request.cookies.get(COOKIE_NAME)
     if token:
+        row = db.execute(
+            "SELECT u.id, u.external_id FROM session s JOIN user u ON u.id = s.user_id"
+            " WHERE s.token = ?", (token,)).fetchone()
         with db:
             db.execute("DELETE FROM session WHERE token = ?", (token,))
+        if row:
+            _audit(db, request, "logout", user_id=row["id"],
+                   external_id=row["external_id"], success=True)
     response.delete_cookie(COOKIE_NAME)
 
 

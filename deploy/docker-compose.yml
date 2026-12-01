@@ -8,6 +8,13 @@ services:
     environment:
       - INVOICE_DATA_DIR=/data
       - TZ=Asia/Shanghai
+      # 统一身份（SSO）：ID_BASE 留空 = 关闭，行为与本地登录模式完全一致
+      - ID_BASE=${ID_BASE:-}
+      - ID_CLIENT_ID=${ID_CLIENT_ID:-fapiaohe}
+      - ID_CLIENT_SECRET=${ID_CLIENT_SECRET:-}
+      - ID_REDIRECT_URI=${ID_REDIRECT_URI:-}
+      # break-glass：身份服务故障时仍可用本地管理员账号进入
+      - ALLOW_LOCAL_LOGIN=${ALLOW_LOCAL_LOGIN:-1}
     volumes:
       - ./data:/data          # 发票数据库 + 附件全在这（备份单元）
     restart: unless-stopped

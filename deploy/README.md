@@ -39,9 +39,28 @@ Caddy 会自动签发 Let's Encrypt 证书并续期。80/443 防火墙记得放�
 | `ALLOW_REGISTRATION` | `1` | `0` 关闭自助注册，只能 admin 开户 |
 | `REGISTER_LIMIT_PER_HOUR` | `20` | 同一真实 IP 每小时注册上限 |
 | `TRUSTED_PROXIES` | 本机 + RFC1918 网段 | 哪些直连对端可采信 `X-Forwarded-For`；反代不在这些网段时按实际配置；空串 = 完全不信任 |
+| `ID_BASE` | 空 | 统一身份地址；**空 = SSO 关闭，行为与本地登录模式一致** |
+| `ID_CLIENT_ID` | `fapiaohe` | 身份服务注册的客户端 id |
+| `ID_CLIENT_SECRET` | 空 | **只进服务端**；不要写进任何前端文件或日志 |
+| `ID_REDIRECT_URI` | 空 | 必须与身份服务注册值逐字一致（含协议/域名/路径） |
+| `ALLOW_LOCAL_LOGIN` | `1` | SSO 开启时保留本地密码登录（break-glass）；`0` = 本地登录 403 |
 | `TZ` | `Asia/Shanghai` | 台账时间口径 |
 
 > 镜像 CMD 带 `--no-proxy-headers`：真实客户端 IP 由应用层统一解析，**不要**再用 uvicorn 的 `--forwarded-allow-ips` 双管，否则两层逻辑会打架（07 #10）。
+
+## 统一身份（SSO）
+
+```bash
+cp deploy/.env.example deploy/.env   # 填 ID_CLIENT_SECRET 等；.env 已被 gitignore
+docker compose up -d --build
+```
+
+- `ID_BASE` 留空 = **SSO 关闭**，应用行为与原来完全一致（本地账号照常）
+- `ID_REDIRECT_URI` 必须和身份服务注册值**逐字一致**，否则回调会被拒
+- 本地登录是 break-glass：`ALLOW_LOCAL_LOGIN=1`（默认）时仍可用，入口是 `/?local=1#/login`；**不要删这条退路**
+- 网关必须原样转发 `/auth/*` 与 `/api/*`（不重写路径），回调才能落到应用
+- 登出会销毁本地会话并 302 到 `{ID_BASE}/logout`
+- 认证审计在 `auth_event` 表（sub / IP / UA / 结果）
 
 ## 备份（夜备建议）
 

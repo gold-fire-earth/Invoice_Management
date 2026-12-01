@@ -1,3 +1,9 @@
+let ssoEnabled = false;
+
+export function setSsoEnabled(v) {
+  ssoEnabled = !!v;
+}
+
 export default async function api(path, opts = {}) {
   const init = { method: opts.method || "GET", headers: {} };
   if (opts.body instanceof FormData) {
@@ -8,9 +14,15 @@ export default async function api(path, opts = {}) {
   }
   const res = await fetch(`/api${path}`, init);
   if (!res.ok) {
-    // 会话过期：跳登录页（auth 端点自身的 401 是密码错误，不跳）
+    // 会话过期：SSO 开启走统一登录（带回跳），关闭时维持跳 hash 登录页。
+    // auth 端点自身的 401 是密码错误，不跳。
     if (res.status === 401 && !path.startsWith("/auth") && !location.hash.startsWith("#/login")) {
-      location.hash = "#/login";
+      if (ssoEnabled) {
+        const next = location.pathname + location.hash;
+        location.href = "/auth/login?next=" + encodeURIComponent(next);
+      } else {
+        location.hash = "#/login";
+      }
     }
     let detail = null;
     try { detail = (await res.json()).detail; } catch { /* 非 JSON 错误体 */ }

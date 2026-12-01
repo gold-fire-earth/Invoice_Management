@@ -14,7 +14,15 @@ DATA_DIR = Path(os.environ.get("INVOICE_DATA_DIR") or ROOT / "data")
 FILES_DIR = DATA_DIR / "files"
 DB_PATH = DATA_DIR / "invoice.db"
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+
+# v3：user 表新增的身份映射列（schema.sql 里的唯一索引依赖它们先存在）
+SSO_USER_COLUMNS = (
+    ("external_id", "TEXT"),
+    ("display_name", "TEXT"),
+    ("resident_no", "INTEGER"),
+    ("tier", "INTEGER DEFAULT 1"),
+)
 
 
 def connect() -> sqlite3.Connection:
@@ -32,6 +40,8 @@ def init_db() -> None:
     FILES_DIR.mkdir(parents=True, exist_ok=True)
     conn = connect()
     try:
+        # 老库的 user 表缺列时先补，否则下面 schema.sql 里的 idx_user_external 会建不出来
+        _ensure_columns(conn)
         with conn:
             conn.executescript((SERVER_DIR / "schema.sql").read_text(encoding="utf-8"))
         _migrate(conn)
@@ -39,8 +49,20 @@ def init_db() -> None:
         conn.close()
 
 
+def _ensure_columns(conn: sqlite3.Connection) -> None:
+    """幂等补列（v2 → v3）：user 身份映射字段。新库由 schema.sql 直接建好。"""
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(user)")]
+    if not cols:
+        return
+    with conn:
+        for name, ddl in SSO_USER_COLUMNS:
+            if name not in cols:
+                conn.execute(f"ALTER TABLE user ADD COLUMN {name} {ddl}")
+
+
 def _migrate(conn: sqlite3.Connection) -> None:
-    """增量迁移。v1 → v2：company/invoice_file 加 owner_id，公司名唯一改按用户。
+    """增量迁移。v1 → v2：company/invoice_file 加 owner_id，公司名唯一改按用户；
+    v2 → v3：user 身份映射列（已在 _ensure_columns 补齐）+ 唯一索引 + 审计表。
 
     PRAGMA user_version 不能在事务内设置，因此放事务外；
     表重建期间关外键（DROP company 时 invoice 还引用着它）。

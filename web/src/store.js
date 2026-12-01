@@ -7,6 +7,8 @@ export const store = reactive({
   authReady: false,
   companies: [],
   companyId: Number(localStorage.getItem("companyId")) || null,
+  sso: { enabled: false, login_url: "/auth/login", logout_url: "/auth/logout" },
+  allowLocalLogin: true,
 });
 
 watch(() => store.theme, (v) => {
@@ -32,10 +34,10 @@ export async function loadCompanies() {
   }
 }
 
-export async function logout() {
-  try { await api("/auth/logout", { method: "POST" }); } catch { /* 忽略 */ }
+export function logout() {
+  // 必须由服务端销毁本地会话；SSO 开启时它还会 302 到统一登出，再回到登录页。
   store.user = null;
   store.companies = [];
   store.companyId = null;
-  location.hash = "#/login";
+  window.location.href = "/auth/logout";
 }

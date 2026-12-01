@@ -720,6 +720,22 @@ tr:hover .rowact { opacity: 1; }
 }
 .login-switch button:hover { color: var(--seal); text-decoration-color: var(--seal); }
 
+/* 登录页：统一通行证 + 折叠的本地管理员登录（break-glass） */
+.login-card .btn.primary { margin-top: 2px; }
+.login-admin {
+  margin-top: 20px; padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+.login-admin summary {
+  cursor: pointer; text-align: center;
+  font-family: var(--serif); font-size: 12px; color: var(--ink-2);
+  letter-spacing: .08em; list-style: none;
+}
+.login-admin summary::-webkit-details-marker { display: none; }
+.login-admin summary::before { content: "＋ "; }
+.login-admin[open] summary::before { content: "－ "; }
+.login-admin .login-form { margin-top: 16px; }
+
 /* 设置页工具条 */
 .toolbar { display: flex; gap: 10px; padding: 14px; flex-wrap: wrap; align-items: center; }
 .toolbar .grow { flex: 1 1 220px; min-width: 0; }

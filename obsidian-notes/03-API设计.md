@@ -16,12 +16,23 @@ tags: [技术归档, API]
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/auth/status` | `{user, needs_bootstrap, allow_registration}`——前端启动问一次 |
+| GET | `/api/auth/status` | `{user, needs_bootstrap, allow_registration, allow_local_login, sso:{enabled,login_url,logout_url}}`——前端启动问一次 |
+| POST | `/api/auth/*` | login / register / bootstrap 在 SSO 开启且 `ALLOW_LOCAL_LOGIN=0` 时一律 `403 {"detail":"请使用统一通行证登录"}`（break-glass 保留） |
 | POST | `/api/auth/bootstrap` | 首个管理员（仅当无用户时），**认领存量无主数据** |
 | POST | `/api/auth/register` | 自助注册 `{username,password}` → 201 + 建会话；只建 `role=user`；关闭时 403，重名 409，限速 429 |
 | POST | `/api/auth/login` | 限速：同 (IP,用户名) 5 错锁 5 分钟（429） |
 | POST | `/api/auth/logout` | 销会话 + 清 cookie |
 | POST | `/api/auth/change-password` | 验旧密；其他会话全踢、当前保留 |
+
+## 统一身份路由（根路径，非 /api）
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/auth/login?next=/` | 生成 state + PKCE，种 120 秒 HttpOnly 临时 cookie，302 到身份服务 `/authorize`；`next` 只接受站内相对路径 |
+| GET | `/auth/callback?code=&state=` | 校验 state（不符 400 且不建会话）→ 换令牌 → `/api/me` → 按 `sub` upsert → 建本地会话 → 302 回 `next`；失败渲染中文错误页（可重试），不 500 白屏 |
+| GET | `/auth/logout` | 服务端销毁本地会话 → 302 到 `{ID_BASE}/logout?post_logout_redirect_uri=…`；SSO 关闭时回 `/#/login` |
+
+SSO 关闭（`ID_BASE` 为空）时以上路由返回 404，应用行为与本地登录模式完全一致。
 
 ## 用户管理（仅 admin，`/api/admin/users`）
 

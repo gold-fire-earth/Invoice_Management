@@ -1,15 +1,22 @@
--- 发票盒 · 数据库结构 v2（多用户）
+-- 发票盒 · 数据库结构 v3（统一身份 SSO）
 -- 版本号由 db.py 统一管理（PRAGMA user_version 不能在事务内设置）；
--- 建表全部 IF NOT EXISTS 幂等，v1 → v2 的列变更/表重建在 db.py::_migrate 里做。
+-- 建表全部 IF NOT EXISTS 幂等；老库新增列由 db.py::_ensure_columns 先补齐
+-- （本文件的索引依赖这些列），其余增量迁移在 db.py::_migrate 里做。
 
 CREATE TABLE IF NOT EXISTS user (
   id            INTEGER PRIMARY KEY,
   username      TEXT NOT NULL UNIQUE,
-  password_hash TEXT NOT NULL,
+  password_hash TEXT NOT NULL DEFAULT '',  -- SSO 用户为空串，本地 break-glass 用户用 argon2
   role          TEXT NOT NULL DEFAULT 'user',     -- admin / user
   disabled      INTEGER NOT NULL DEFAULT 0,
+  -- v3：统一身份映射与缓存字段（resident_no/tier 每次登录刷新，不用于判权）
+  external_id   TEXT,
+  display_name  TEXT,
+  resident_no   INTEGER,
+  tier          INTEGER DEFAULT 1,
   created_at    TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
 );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_user_external ON user(external_id);
 
 CREATE TABLE IF NOT EXISTS session (
   token      TEXT PRIMARY KEY,
@@ -19,6 +26,20 @@ CREATE TABLE IF NOT EXISTS session (
 );
 CREATE INDEX IF NOT EXISTS ix_session_user ON session(user_id);
 CREATE INDEX IF NOT EXISTS ix_session_expires ON session(expires_at);
+
+-- 认证审计：登录/登出/SSO 回调都留痕。sub 记在 external_id，IP/UA/结果必填。
+CREATE TABLE IF NOT EXISTS auth_event (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER REFERENCES user(id) ON DELETE SET NULL,
+  external_id TEXT,
+  event       TEXT NOT NULL,
+  ip          TEXT,
+  user_agent  TEXT,
+  success     INTEGER NOT NULL DEFAULT 1,
+  detail      TEXT,
+  created_at  TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+);
+CREATE INDEX IF NOT EXISTS ix_auth_event_created ON auth_event(created_at);
 
 CREATE TABLE IF NOT EXISTS company (
   id         INTEGER PRIMARY KEY,
