@@ -220,7 +220,7 @@ function doExport(fmt, ids = false) {
       </span>
     </div>
 
-    <div class="sheet">
+    <div class="sheet ledger">
       <table>
         <colgroup>
           <col style="width:38px"><col style="width:202px"><col style="width:68px"><col style="width:152px">
@@ -254,22 +254,25 @@ function doExport(fmt, ids = false) {
               </td>
             </tr>
             <tr v-for="r in g.rows" :key="r.id" class="data" :class="{ selected: selected.has(r.id) }">
-              <td><input type="checkbox" class="cb" :checked="selected.has(r.id)" aria-label="选择" @change="toggle(r)"></td>
+              <td class="cell-check"><input type="checkbox" class="cb" :checked="selected.has(r.id)" aria-label="选择" @change="toggle(r)"></td>
               <td class="cell-number">{{ r.invoice_number || "—" }}</td>
-              <td>
+              <td class="cell-type">
                 <span class="tagwrap">
                   <span class="tag" :title="r.type">{{ typeChar(r.type) }}</span>
                   <span v-if="r.is_substitute" class="tag sub" title="替代票">替</span>
                 </span>
               </td>
-              <td :title="r.seller_name">{{ r.seller_name || "—" }}</td>
+              <td class="cell-seller" :title="r.seller_name">{{ r.seller_name || "—" }}</td>
               <td class="cell-amount num">{{ fmtMoney(r.total_amount) }}</td>
-              <td class="cell-date">{{ r.issue_date || "—" }}</td>
-              <td><span class="stat" :class="statClass(r.reimbursement_status)"><span class="dot"></span>{{ r.reimbursement_status }}</span></td>
-              <td class="cell-date cell-dim">{{ r.billing_period || "—" }}</td>
-              <td class="cell-dim" :title="r.notes">{{ r.notes || "—" }}</td>
-              <td class="cell-date cell-dim">{{ (r.created_at || "").slice(5, 10) }}</td>
-              <td>
+              <td class="cell-date cell-issue">
+                {{ r.issue_date || "—" }}
+                <span v-if="r.billing_period" class="cell-period-inline">· 账期 {{ r.billing_period }}</span>
+              </td>
+              <td class="cell-status"><span class="stat" :class="statClass(r.reimbursement_status)"><span class="dot"></span>{{ r.reimbursement_status }}</span></td>
+              <td class="cell-date cell-dim cell-period">{{ r.billing_period || "—" }}</td>
+              <td class="cell-dim cell-notes" :title="r.notes">{{ r.notes || "—" }}</td>
+              <td class="cell-date cell-dim cell-created">{{ (r.created_at || "").slice(5, 10) }}</td>
+              <td class="cell-act">
                 <span class="rowact">
                   <template v-if="props.trashed">
                     <button class="iconbtn" aria-label="恢复" @click="restore(r)"><RotateCcw /></button>

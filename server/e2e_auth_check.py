@@ -16,7 +16,8 @@ with TempServer(port=8001) as srv:
 
     # ① 初始状态：需要初始化管理员，未登录一律 401
     st = admin.get(f"{B}/api/auth/status").json()
-    assert st == {"user": None, "needs_bootstrap": True}, st
+    assert st["user"] is None and st["needs_bootstrap"] is True, st
+    assert st["allow_registration"] is True, st
     assert admin.get(f"{B}/api/invoices").status_code == 401
     assert admin.get(f"{B}/api/stats").status_code == 401
     print("① 未登录全 401，status 报 needs_bootstrap ✓")
@@ -96,6 +97,23 @@ with TempServer(port=8001) as srv:
     admin.post(f"{B}/api/auth/logout")
     assert admin.get(f"{B}/api/invoices").status_code == 401
     print("⑨ 登出后会话失效 ✓")
+
+    # ⑫ 自助注册：普通用户拿到会话、数据独立、不能进管理端点
+    dave = requests.Session()
+    r = dave.post(f"{B}/api/auth/register", json={"username": "dave", "password": "short"})
+    assert r.status_code == 422
+    r = dave.post(f"{B}/api/auth/register", json={"username": "dave", "password": "dave-pw-12345"})
+    assert r.status_code == 201, r.text
+    assert r.json()["user"]["role"] == "user"
+    assert dave.get(f"{B}/api/invoices").status_code == 200
+    assert dave.get(f"{B}/api/invoices").json()["total"] == 0
+    assert dave.get(f"{B}/api/admin/users").status_code == 403
+    r = requests.post(f"{B}/api/auth/register", json={"username": "dave", "password": "another-pw-1"})
+    assert r.status_code == 409
+    login(admin, B, "admin", ADMIN_PW)
+    assert any(u["username"] == "dave" and u["role"] == "user"
+               for u in admin.get(f"{B}/api/admin/users").json())
+    print("⑫ 自助注册（弱密码拒 / role=user / 隔离 / 不能进管理端点 / 重名 409）✓")
 
 # ⑩ v1 → v2 迁移 + 存量认领：预置一个 v1 形态的库，启动即迁移，bootstrap 认领
 tmp = tempfile.mkdtemp(prefix="fapiao-mig-")

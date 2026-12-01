@@ -1,4 +1,7 @@
-"""认证端点：初始化管理员、登录登出、会话状态、自助改密。"""
+"""认证端点：初始化管理员、自助注册、登录登出、会话状态、自助改密。"""
+import os
+import time
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
@@ -12,8 +15,22 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 MIN_PASSWORD_LEN = 8
 
+# 自助注册默认开放；运营方可用 ALLOW_REGISTRATION=0 关闭（关闭后仅 admin 手工开户）
+ALLOW_REGISTRATION = os.environ.get("ALLOW_REGISTRATION", "1").strip().lower() not in (
+    "0", "false", "no", "off")
+# 防批量注册的粗限速：同一来源每小时最多 20 个。
+# 注意反代后 request.client.host 是反代容器地址，实际是全站共享额度。
+_REG_LIMIT = 20
+_REG_WINDOW = 3600
+_reg_log: dict[str, list[float]] = {}
+
 
 class BootstrapIn(BaseModel):
+    username: str
+    password: str
+
+
+class RegisterIn(BaseModel):
     username: str
     password: str
 
@@ -36,12 +53,20 @@ def _check_credentials(username: str, password: str) -> None:
         raise HTTPException(422, f"密码至少 {MIN_PASSWORD_LEN} 位")
 
 
+def _register_allowed(ip: str) -> bool:
+    now = time.time()
+    log = [t for t in _reg_log.get(ip, []) if now - t < _REG_WINDOW]
+    _reg_log[ip] = log
+    return len(log) < _REG_LIMIT
+
+
 @router.get("/status")
 def status(request: Request, db=Depends(get_db)):
-    """免认证：前端启动时问一次——有没有登录、要不要初始化管理员。"""
+    """免认证：前端启动时问一次——有没有登录、要不要初始化管理员、能否自助注册。"""
     me = resolve_user(db, request.cookies.get(COOKIE_NAME))
     users = db.execute("SELECT COUNT(*) FROM user").fetchone()[0]
-    return {"user": me, "needs_bootstrap": users == 0}
+    return {"user": me, "needs_bootstrap": users == 0,
+            "allow_registration": ALLOW_REGISTRATION}
 
 
 @router.post("/bootstrap", status_code=201)
@@ -62,6 +87,34 @@ def bootstrap(body: BootstrapIn, request: Request, response: Response, db=Depend
     set_session_cookie(response, request, token)
     me = resolve_user(db, token)
     return {"user": me}
+
+
+@router.post("/register", status_code=201)
+def register(body: RegisterIn, request: Request, response: Response, db=Depends(get_db)):
+    """自助注册普通用户（role=user），成功后直接建会话。
+
+    首个管理员仍走 /bootstrap；注册不改变任何既有账号，也不触碰存量数据。
+    用户名全局唯一，密码规则与 bootstrap/admin 开户一致。
+    """
+    if not ALLOW_REGISTRATION:
+        raise HTTPException(403, "本站未开放自助注册，请联系管理员开户")
+    ip = request.client.host if request.client else "?"
+    if not _register_allowed(ip):
+        raise HTTPException(429, "注册过于频繁，请稍后再试")
+    _check_credentials(body.username, body.password)
+    username = body.username.strip()
+    try:
+        with db:
+            cur = db.execute(
+                "INSERT INTO user (username, password_hash, role) VALUES (?, ?, 'user')",
+                (username, hash_password(body.password)))
+    except Exception:
+        raise HTTPException(409, "用户名已被占用")
+    uid = cur.lastrowid
+    _reg_log.setdefault(ip, []).append(time.time())
+    token = create_session(db, uid)
+    set_session_cookie(response, request, token)
+    return {"user": resolve_user(db, token)}
 
 
 @router.post("/login")

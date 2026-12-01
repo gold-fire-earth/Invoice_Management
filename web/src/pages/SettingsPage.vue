@@ -127,7 +127,9 @@ async function changeMyPassword() {
     <div class="page-head">
       <div>
         <h1>设置</h1>
-        <div class="sub">公司（报销抬头）管理{{ isAdmin ? " · 用户管理" : "" }} · 数据目录与备份见 README</div>
+        <div class="sub">
+          当前账号：{{ store.user?.username }}（{{ isAdmin ? "管理员" : "普通用户" }}）· 公司（报销抬头）管理{{ isAdmin ? " · 用户管理" : "" }}
+        </div>
       </div>
       <div class="btn-group">
         <button class="btn" @click="changeMyPassword"><KeyRound /> 修改我的密码</button>
@@ -136,10 +138,10 @@ async function changeMyPassword() {
 
     <div v-if="error" class="errbar" style="margin:0 0 14px">{{ error }}</div>
 
-    <div class="sheet" style="margin-bottom:14px">
-      <div style="display:flex;gap:10px;padding:14px;flex-wrap:wrap">
-        <input v-model="form.name" type="text" placeholder="公司全称（报销抬头）" style="flex:1;min-width:260px">
-        <input v-model="form.tax_id" type="text" placeholder="纳税人识别号（可选）" class="mono" style="width:240px">
+    <div class="sheet scroll" style="margin-bottom:14px">
+      <div class="toolbar">
+        <input v-model="form.name" type="text" placeholder="公司全称（报销抬头）" class="grow">
+        <input v-model="form.tax_id" type="text" placeholder="纳税人识别号（可选）" class="mono w240">
         <button class="btn primary" @click="add"><Plus /> 添加公司</button>
       </div>
       <table class="settings-table">
@@ -185,11 +187,14 @@ async function changeMyPassword() {
     </div>
 
     <!-- 用户管理（仅 admin） -->
-    <div v-if="isAdmin" class="sheet">
+    <div v-if="isAdmin" class="sheet scroll">
       <div v-if="userError" class="errbar" style="margin:0">{{ userError }}</div>
-      <div style="display:flex;gap:10px;padding:14px;flex-wrap:wrap">
-        <input v-model="userForm.username" type="text" placeholder="用户名（2-30 字符）" style="flex:1;min-width:200px">
-        <input v-model="userForm.password" type="password" placeholder="初始密码（至少 8 位）" style="width:220px">
+      <div class="hintbar" style="margin:14px 14px 0">
+        普通用户可在登录页自助注册（默认 role=user，数据独立）。此处可手工开户、重置密码、停用或删除。
+      </div>
+      <div class="toolbar">
+        <input v-model="userForm.username" type="text" placeholder="用户名（2-30 字符）" class="grow">
+        <input v-model="userForm.password" type="password" placeholder="初始密码（至少 8 位）" class="w220">
         <AppSelect v-model="userForm.role" :options="roleOptions" size="sm" aria-label="角色" />
         <button class="btn primary" @click="addUser"><Plus /> 添加用户</button>
       </div>

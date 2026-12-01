@@ -4,7 +4,7 @@
  * 选文件 → 上传拿 file_id → /parse 预填 → 用户过目修改 → 入库。
  * 「自」标记：实心 = 机器带出未动过；用户一改就消失。
  */
-import { ref, computed } from "vue";
+import { ref, computed, onMounted, onBeforeUnmount } from "vue";
 import { X, Upload, FileText } from "lucide-vue-next";
 import api from "../api";
 import { nowMonth } from "../util";
@@ -25,6 +25,11 @@ const busy = ref(false);
 const fileInput = ref(null);
 
 const current = computed(() => queue.value[idx.value]);
+
+// 移动端弹窗占满屏幕，锁住背景滚动
+const prevOverflow = document.body.style.overflow;
+onMounted(() => { document.body.style.overflow = "hidden"; });
+onBeforeUnmount(() => { document.body.style.overflow = prevOverflow; });
 
 async function onPick(e) {
   const files = [...(e.target.files || [])];

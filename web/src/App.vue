@@ -68,8 +68,8 @@ function toggleTheme() {
         <router-link to="/trash">回收站</router-link>
         <router-link to="/settings">设置</router-link>
         <span class="theme">
-          <button v-if="store.user" class="userbtn" title="登出" @click="logout">
-            {{ store.user.username }} <LogOut style="width:12px;height:12px" />
+          <button v-if="store.user" class="userbtn" :title="`登出（${store.user.username}）`" @click="logout">
+            <span class="uname">{{ store.user.username }}</span> <LogOut style="width:12px;height:12px" />
           </button>
           <button class="iconbtn" aria-label="切换明暗主题" @click="toggleTheme">
             <Sun v-if="store.theme !== 'dark'" />
@@ -90,4 +90,8 @@ function toggleTheme() {
   <main class="page">
     <router-view :key="route.fullPath" />
   </main>
+
+  <footer class="site-foot">
+    <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026071446号-1</a>
+  </footer>
 </template>

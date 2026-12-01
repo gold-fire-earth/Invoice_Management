@@ -1,5 +1,6 @@
-# 改成你的域名；DNS A 记录指到本机后，Caddy 自动签发/续期证书
-fapiao.example.com {
+# 过渡形态（2026-11-20）：IP 直连 Caddy → app。
+# 现已由 /srv/edge 的统一网关接管，本文件仅作单项目自托管模板保留。
+http://43.143.38.103 {
 	encode gzip
 	reverse_proxy app:8000
 }

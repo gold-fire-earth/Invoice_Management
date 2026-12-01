@@ -29,7 +29,24 @@ async function openList() {
   active.value = props.options.findIndex((o) => o.value === props.modelValue);
   await nextTick();
   const r = trigger.value.getBoundingClientRect();
-  popStyle.value = { left: `${r.left}px`, top: `${r.bottom + 2}px`, minWidth: `${r.width}px` };
+  // 窄屏兜底：浮层不超出视口左右边缘；下方空间不够时向上展开
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const minW = Math.min(Math.max(r.width, 120), vw - 16);
+  const left = Math.min(Math.max(8, r.left), vw - minW - 8);
+  let top = r.bottom + 2;
+  let maxH = Math.min(280, vh - top - 8);
+  if (maxH < 120 && r.top > 160) {
+    maxH = Math.min(280, r.top - 10);
+    top = r.top - maxH - 2;
+  }
+  popStyle.value = {
+    left: `${left}px`,
+    top: `${top}px`,
+    minWidth: `${minW}px`,
+    maxWidth: `${vw - 16}px`,
+    maxHeight: `${Math.max(120, maxH)}px`,
+  };
 }
 function close() {
   open.value = false;

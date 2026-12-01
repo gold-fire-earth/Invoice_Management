@@ -1,23 +1,31 @@
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { LogIn } from "lucide-vue-next";
+import { LogIn, UserPlus } from "lucide-vue-next";
 import api from "../api";
 import { store } from "../store";
 
 const router = useRouter();
 const needsBootstrap = ref(false);
+const allowRegistration = ref(false);
 const loaded = ref(false);
+const mode = ref("login");      // login | register（bootstrap 时忽略）
 const username = ref("");
 const password = ref("");
 const confirm = ref("");
 const error = ref("");
 const busy = ref(false);
 
+const isRegister = computed(() => !needsBootstrap.value && mode.value === "register");
+const needsConfirm = computed(() => needsBootstrap.value || isRegister.value);
+const title = computed(() =>
+  needsBootstrap.value ? "初始化管理员" : isRegister.value ? "注册新账号" : "登入台账");
+
 onMounted(async () => {
   try {
     const s = await api("/auth/status");
     needsBootstrap.value = s.needs_bootstrap;
+    allowRegistration.value = !!s.allow_registration;
     if (s.user) {
       store.user = s.user;
       router.replace("/");
@@ -26,19 +34,27 @@ onMounted(async () => {
   loaded.value = true;
 });
 
+function switchMode(next) {
+  mode.value = next;
+  confirm.value = "";
+  error.value = "";
+}
+
 async function submit() {
   error.value = "";
   if (!username.value.trim() || !password.value) {
     error.value = "请填写用户名和密码";
     return;
   }
-  if (needsBootstrap.value && password.value !== confirm.value) {
+  if (needsConfirm.value && password.value !== confirm.value) {
     error.value = "两次输入的密码不一致";
     return;
   }
   busy.value = true;
   try {
-    const path = needsBootstrap.value ? "/auth/bootstrap" : "/auth/login";
+    const path = needsBootstrap.value ? "/auth/bootstrap"
+      : isRegister.value ? "/auth/register"
+      : "/auth/login";
     const r = await api(path, {
       method: "POST",
       body: { username: username.value.trim(), password: password.value },
@@ -63,8 +79,11 @@ async function submit() {
       <div class="login-rule"></div>
 
       <template v-if="loaded">
-        <h2>{{ needsBootstrap ? "初始化管理员" : "登入台账" }}</h2>
+        <h2>{{ title }}</h2>
         <p v-if="needsBootstrap" class="login-tip">首次使用：创建管理员账号，本机已有数据将归入此账号名下。</p>
+        <p v-else-if="isRegister" class="login-tip">
+          注册后拥有自己独立的公司与台账，发票数据按账号隔离。
+        </p>
 
         <form class="login-form" @submit.prevent="submit">
           <div class="field">
@@ -72,18 +91,31 @@ async function submit() {
             <input v-model="username" type="text" autocomplete="username" @keyup.enter="submit">
           </div>
           <div class="field">
-            <label>密码{{ needsBootstrap ? "（至少 8 位）" : "" }}</label>
-            <input v-model="password" type="password" autocomplete="current-password" @keyup.enter="submit">
+            <label>密码{{ needsConfirm ? "（至少 8 位）" : "" }}</label>
+            <input v-model="password" type="password"
+                   :autocomplete="needsConfirm ? 'new-password' : 'current-password'"
+                   @keyup.enter="submit">
           </div>
-          <div v-if="needsBootstrap" class="field">
+          <div v-if="needsConfirm" class="field">
             <label>确认密码</label>
             <input v-model="confirm" type="password" autocomplete="new-password" @keyup.enter="submit">
           </div>
           <p v-if="error" class="login-err">{{ error }}</p>
           <button class="btn primary btn-block" type="submit" :disabled="busy">
-            <LogIn /> {{ needsBootstrap ? "创建并进入" : "登入" }}
+            <LogIn v-if="!isRegister" />
+            <UserPlus v-else />
+            {{ needsBootstrap ? "创建并进入" : isRegister ? "注册并进入" : "登入" }}
           </button>
         </form>
+
+        <p v-if="!needsBootstrap && allowRegistration" class="login-switch">
+          <template v-if="isRegister">
+            已有账号？<button type="button" @click="switchMode('login')">返回登入</button>
+          </template>
+          <template v-else>
+            还没有账号？<button type="button" @click="switchMode('register')">注册一个</button>
+          </template>
+        </p>
       </template>
       <p v-else class="login-note">连接服务中……</p>
 

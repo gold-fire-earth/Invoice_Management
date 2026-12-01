@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { reactive, ref, onMounted, onBeforeUnmount } from "vue";
 import { X } from "lucide-vue-next";
 import api from "../api";
 import AppSelect from "./AppSelect.vue";
@@ -13,6 +13,11 @@ const typeOptions = TYPES.map((t) => ({ value: t, label: t }));
 const statusOptions = STATUSES.map((s) => ({ value: s, label: s }));
 const error = ref("");
 const busy = ref(false);
+
+// 移动端弹窗占满屏幕，锁住背景滚动
+const prevOverflow = document.body.style.overflow;
+onMounted(() => { document.body.style.overflow = "hidden"; });
+onBeforeUnmount(() => { document.body.style.overflow = prevOverflow; });
 
 const form = reactive({
   invoice_number: props.invoice.invoice_number ?? "",

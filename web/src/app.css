@@ -200,7 +200,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
   color: var(--ink-2);
   width: 13px; height: 13px;
 }
-.input, input[type="text"], input[type="number"], input[type="date"], input[type="month"], textarea {
+.input, input[type="text"], input[type="number"], input[type="date"], input[type="month"], input[type="password"], textarea {
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--line);
@@ -226,6 +226,22 @@ textarea { height: 56px; padding: 8px 10px; resize: vertical; }
 
 /* ============ 页面框架 ============ */
 .page { max-width: 1200px; margin: 0 auto; padding: 26px 32px 64px; }
+
+/* 页脚：ICP 备案号（备案要求，勿删） */
+.site-foot {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 32px 30px;
+  text-align: center;
+}
+.site-foot a {
+  font-size: 11.5px;
+  letter-spacing: .06em;
+  color: var(--ink-2);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.site-foot a:hover { color: var(--ink); border-bottom-color: var(--ink); }
 .page-head {
   display: flex;
   align-items: flex-end;
@@ -685,3 +701,236 @@ tr:hover .rowact { opacity: 1; }
   display: inline-flex; align-items: center; gap: 5px;
 }
 .userbtn:hover { color: var(--seal); background: var(--hover); }
+
+/* 登录页：注册 / 登录切换 */
+.login-switch {
+  margin-top: 14px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  letter-spacing: .06em;
+}
+.login-switch button {
+  padding: 2px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.login-switch button:hover { color: var(--seal); text-decoration-color: var(--seal); }
+
+/* 设置页工具条 */
+.toolbar { display: flex; gap: 10px; padding: 14px; flex-wrap: wrap; align-items: center; }
+.toolbar .grow { flex: 1 1 220px; min-width: 0; }
+.toolbar .w240 { width: 240px; }
+.toolbar .w220 { width: 220px; }
+.toolbar .appselect { flex: none; }
+
+/* 窄屏才显示的账期附注（与开票日期同格） */
+.cell-period-inline { display: none; }
+
+@media (hover: none) {
+  /* 触屏没有 hover，行内操作必须常驻，否则等于没有 */
+  .rowact { opacity: 1; }
+}
+
+/* ============================================================
+   移动端（≤720px）：报头收紧、台账转卡片、弹窗全屏
+   设计不变——仍是纸墨台账，只是把 11 列表格折成一张张票据卡
+   ============================================================ */
+@media (max-width: 720px) {
+  body { font-size: 15px; }
+
+  /* ---- 报头 ---- */
+  .masthead { border-top-width: 2px; }
+  .mh-main { padding: 14px 16px 10px; gap: 10px; }
+  .ear { display: none; }
+  .mh-brand { text-align: left; }
+  .mh-brand .zh { font-size: 24px; letter-spacing: .28em; margin-right: -.28em; }
+  .mh-brand .en { font-size: 8.5px; letter-spacing: .34em; margin-right: -.34em; margin-top: 2px; }
+  .mh-nav { padding: 0 6px; height: 42px; justify-content: flex-start; }
+  .mh-nav a {
+    flex: 1 1 0;
+    text-align: center;
+    padding: 6px 2px;
+    font-size: 13.5px;
+    letter-spacing: .05em;
+  }
+  .mh-nav a.router-link-active { padding-bottom: 4px; }
+  .mh-nav .theme {
+    position: static;
+    margin-left: 4px;
+    padding-left: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: none;
+    border-left: 1px solid var(--line);
+  }
+  .userbtn { padding: 7px; gap: 4px; }
+  .userbtn .uname { display: none; }
+  .iconbtn { width: 38px; height: 38px; }
+  .mh-dateline { padding: 6px 16px; font-size: 11.5px; gap: 8px; }
+  .orgselect { max-width: 60vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mh-dateline .appselect { max-width: 62vw; }
+  .mh-dateline .as-trigger { max-width: 62vw; overflow: hidden; }
+  .mh-dateline .as-trigger > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---- 页面骨架 ---- */
+  .page { padding: 18px 14px calc(40px + env(safe-area-inset-bottom)); }
+  .site-foot { padding: 0 14px 24px; }
+  .site-foot a { font-size: 11px; }
+  .page-head { gap: 12px; align-items: flex-start; margin-bottom: 14px; }
+  .page-head h1 { font-size: 22px; }
+  .page-head .sub { font-size: 11.5px; line-height: 1.6; }
+  .page-head .btn-group { margin-left: 0; width: 100%; gap: 8px; flex-wrap: wrap; }
+  .page-head .btn-group .btn { flex: 1 1 auto; justify-content: center; padding: 0 10px; }
+  .viewtoggle { padding-bottom: 0; }
+
+  /* ---- 筛选：两列网格，搜索独占一行 ---- */
+  .filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .filters input[type="month"] { width: 100%; min-width: 0; }
+  .filters .appselect { width: 100%; }
+  .filters .as-trigger { width: 100%; justify-content: space-between; }
+  .filters .search { grid-column: 1 / -1; margin-left: 0; width: 100%; }
+  .filters .search input { width: 100%; }
+
+  /* 输入框 16px：避免 iOS 聚焦时自动放大页面 */
+  input[type="text"], input[type="number"], input[type="date"],
+  input[type="month"], input[type="password"], textarea { font-size: 16px; }
+  textarea { height: 68px; }
+
+  /* ---- 台账：表格折成票据卡 ---- */
+  .sheet.ledger { overflow: visible; background: transparent; border: none; border-radius: 0; }
+  .sheet.ledger table, .sheet.ledger tbody { display: block; }
+  .sheet.ledger colgroup, .sheet.ledger thead { display: none; }
+  .sheet.ledger tbody + tbody { margin-top: 12px; }
+
+  tr.grp-head { display: block; }
+  tr.grp-head td {
+    display: block; height: auto; padding: 8px 4px 6px;
+    background: transparent; border-bottom: 1px solid var(--line);
+  }
+  tbody.grp + tbody.grp .grp-head td { border-top: none; }
+  .grp-head-in { gap: 8px; flex-wrap: wrap; }
+  .grp-head-in .g-title { font-size: 15px; letter-spacing: .16em; }
+  .grp-head-in .g-meta { font-size: 11px; }
+
+  .sheet.ledger tr.data {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+  }
+  .sheet.ledger tbody tr.data:last-child td { border-bottom: none; }
+  .sheet.ledger tr.data:hover { background: var(--surface); }
+  .sheet.ledger tr.data.selected { box-shadow: inset 3px 0 0 var(--seal); }
+  .sheet.ledger tr.data.selected td { background: transparent; box-shadow: none; }
+  .sheet.ledger tr.data td {
+    display: block;
+    height: auto;
+    padding: 0;
+    border: none;
+    max-width: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .sheet.ledger tr.data .cell-check { order: 1; flex: none; }
+  .sheet.ledger tr.data .cell-type { order: 2; flex: none; }
+  .sheet.ledger tr.data .cell-number { order: 3; flex: 1 1 auto; min-width: 0; font-size: 12.5px; }
+  .sheet.ledger tr.data .cell-amount { order: 4; margin-left: auto; flex: none; font-size: 16px; }
+  .sheet.ledger tr.data .cell-seller { order: 5; flex: 1 1 100%; font-size: 13.5px; }
+  .sheet.ledger tr.data .cell-issue { order: 6; font-size: 11.5px; color: var(--ink-2); flex: 1 1 auto; min-width: 0; }
+  .sheet.ledger tr.data .cell-status { order: 7; flex: none; font-size: 12.5px; }
+  .sheet.ledger tr.data .cell-act { order: 8; flex: none; margin-left: auto; }
+  .sheet.ledger tr.data .cell-period, .sheet.ledger tr.data .cell-notes, .sheet.ledger tr.data .cell-created { display: none; }
+  .sheet.ledger tr.data .cell-period-inline { display: inline; }
+  .sheet.ledger tr.data .rowact { gap: 0; }
+  .sheet.ledger tr.data .rowact .iconbtn { width: 38px; height: 38px; }
+  .sheet.ledger tr.data .rowact .iconbtn svg { width: 17px; height: 17px; }
+  .cell-type .tag { width: 22px; height: 22px; font-size: 12px; }
+  .cell-type .tag.sub { margin-left: 3px; }
+
+  /* ---- 合计条 ---- */
+  .totalbar {
+    gap: 8px 12px;
+    padding: 12px;
+    margin-top: 2px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-top: 3px double var(--ink);
+    border-radius: 4px;
+  }
+  .totalbar .sum { font-size: 15px; }
+  .totalbar .right { margin-left: 0; width: 100%; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .totalbar .batch { width: 100%; flex-wrap: wrap; margin-left: 0; }
+  .totalbar .batch .btn { flex: 1 1 auto; justify-content: center; }
+  .pager button { min-width: 32px; height: 32px; }
+
+  .empty { padding: 32px 16px; }
+
+  /* ---- 弹窗：全屏 sheet ---- */
+  .overlay { padding: 0; align-items: stretch; }
+  .modal {
+    width: 100%;
+    max-width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-bottom: none;
+    animation: none;
+  }
+  .modal-head { padding: 14px 16px; }
+  .modal-body { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
+  .modal-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); flex-wrap: wrap; gap: 8px; }
+  .modal-foot .btn-group { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 8px; }
+  .modal-foot .btn-group .btn { flex: 1 1 auto; justify-content: center; }
+  .docface { display: none; }
+  .dropzone { height: 100px; }
+  .form { grid-template-columns: 1fr; }
+  .form .fw { grid-column: auto; }
+  .hintbar { grid-column: auto; }
+  .field input, .field textarea { width: 100%; }
+
+  /* ---- 概览 ---- */
+  .ov-hero { padding: 16px; gap: 10px 18px; }
+  .ov-hero .big { font-size: 28px; }
+  .ov-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
+  .ov-card { padding: 14px 16px; }
+  .ov-row .name { width: 100px; }
+  .ov-calibers { grid-template-columns: 1fr; gap: 8px; }
+  .ov-month h3 { margin-bottom: 8px; }
+
+  /* ---- 设置：宽表格横向滚动，表单控件占满 ---- */
+  .sheet.scroll { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; }
+  .settings-table { min-width: 560px; }
+  .settings-table th, .settings-table td { white-space: nowrap; }
+  .toolbar { padding: 12px; gap: 8px; }
+  .toolbar .grow, .toolbar .w240, .toolbar .w220 { flex: 1 1 100%; width: 100%; }
+  .toolbar .btn { flex: 1 1 100%; justify-content: center; }
+  .toolbar .appselect { width: 100%; }
+  .toolbar .as-trigger { width: 100%; justify-content: space-between; }
+
+  /* ---- 登录 ---- */
+  .login-wrap { min-height: 60vh; padding: 8px 0; }
+  .login-card { padding: 28px 22px 22px; }
+  .login-brand .zh { font-size: 26px; }
+}
+
+@media (max-width: 380px) {
+  .mh-brand .zh { font-size: 21px; }
+  .mh-nav a { font-size: 12.5px; letter-spacing: 0; }
+  .sheet.ledger tr.data .cell-number { font-size: 12px; }
+  .sheet.ledger tr.data .cell-period-inline { display: none; }
+  .pager button { min-width: 29px; height: 30px; }
+}

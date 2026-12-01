@@ -19,6 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV TZ=Asia/Shanghai
 WORKDIR /app
 COPY server/requirements.txt ./
+ARG PIP_INDEX_URL
 RUN pip install --no-cache-dir -r requirements.txt
 COPY server/ ./server/
 COPY --from=web /build/dist ./web/dist
