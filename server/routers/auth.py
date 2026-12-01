@@ -5,10 +5,10 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from auth import (COOKIE_NAME, clear_fail, create_session, current_user,
-                  hash_password, is_locked, kill_sessions, record_fail,
-                  resolve_user, set_session_cookie, verify_password,
-                  _client_key)
+from auth import (COOKIE_NAME, clear_fail, client_ip, create_session,
+                  current_user, hash_password, is_locked, kill_sessions,
+                  record_fail, resolve_user, set_session_cookie,
+                  verify_password, _client_key)
 from db import get_db, sweep_orphan_files, sweep_trashed
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -18,9 +18,17 @@ MIN_PASSWORD_LEN = 8
 # 自助注册默认开放；运营方可用 ALLOW_REGISTRATION=0 关闭（关闭后仅 admin 手工开户）
 ALLOW_REGISTRATION = os.environ.get("ALLOW_REGISTRATION", "1").strip().lower() not in (
     "0", "false", "no", "off")
-# 防批量注册的粗限速：同一来源每小时最多 20 个。
-# 注意反代后 request.client.host 是反代容器地址，实际是全站共享额度。
-_REG_LIMIT = 20
+# 防批量注册的粗限速：同一真实客户端 IP 每小时最多 N 个（默认 20）。
+# 真实 IP 由 auth.client_ip 解析：反代后取受信网段的 X-Forwarded-For，
+# 不再把全站算成同一个额度。REGISTER_LIMIT_PER_HOUR 可调。
+def _env_int(name: str, default: int) -> int:
+    try:
+        return int(os.environ.get(name, ""))
+    except (TypeError, ValueError):
+        return default
+
+
+_REG_LIMIT = max(1, _env_int("REGISTER_LIMIT_PER_HOUR", 20))
 _REG_WINDOW = 3600
 _reg_log: dict[str, list[float]] = {}
 
@@ -57,6 +65,10 @@ def _register_allowed(ip: str) -> bool:
     now = time.time()
     log = [t for t in _reg_log.get(ip, []) if now - t < _REG_WINDOW]
     _reg_log[ip] = log
+    # 顺手清掉过期的空桶，防止被大量来源 IP 撑大内存表
+    if len(_reg_log) > 1000:
+        for key in [k for k, v in _reg_log.items() if not v]:
+            _reg_log.pop(key, None)
     return len(log) < _REG_LIMIT
 
 
@@ -98,7 +110,7 @@ def register(body: RegisterIn, request: Request, response: Response, db=Depends(
     """
     if not ALLOW_REGISTRATION:
         raise HTTPException(403, "本站未开放自助注册，请联系管理员开户")
-    ip = request.client.host if request.client else "?"
+    ip = client_ip(request)
     if not _register_allowed(ip):
         raise HTTPException(429, "注册过于频繁，请稍后再试")
     _check_credentials(body.username, body.password)

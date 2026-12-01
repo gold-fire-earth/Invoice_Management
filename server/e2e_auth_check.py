@@ -168,4 +168,49 @@ with TempServer(port=8001, data_dir=tmp) as srv:
         assert s2.get(f"{srv2.base}/api/invoices", params={"trashed": "true"}).json()["total"] == 0
     print("⑪ 回收站 31 天到期，登录时自动清扫 ✓")
 
+# ⑬ 注册与登录限速都按真实客户端 IP：XFF 分桶、最左伪造无效、互不拖累
+with TempServer(port=8002, env={"REGISTER_LIMIT_PER_HOUR": "2"}) as srv2:
+    B2 = srv2.base
+
+    def reg(ip, name, pw="reg-pw-12345"):
+        return requests.post(f"{B2}/api/auth/register",
+                             headers={"X-Forwarded-For": ip},
+                             json={"username": name, "password": pw})
+
+    h1 = "198.51.100.7"
+    assert reg(h1, "reg-a1").status_code == 201
+    assert reg(h1, "reg-a2").status_code == 201
+    assert reg(h1, "reg-a3").status_code == 429                    # 同一真实 IP 超限
+    assert reg(f"203.0.113.99, {h1}", "reg-a4").status_code == 429  # 最左伪造无效
+    assert reg("198.51.100.8", "reg-b1").status_code == 201         # 另一 IP 不受拖累
+
+    # 登录锁定同样按真实 IP：A 连错 5 次，B 仍可正常登录（旧实现会全站锁死该用户名）
+    for _ in range(5):
+        r = requests.post(f"{B2}/api/auth/login",
+                          headers={"X-Forwarded-For": "198.51.100.8"},
+                          json={"username": "reg-b1", "password": "wrong-password"})
+        assert r.status_code == 401
+    r = requests.post(f"{B2}/api/auth/login",
+                      headers={"X-Forwarded-For": "198.51.100.9"},
+                      json={"username": "reg-b1", "password": "reg-pw-12345"})
+    assert r.status_code == 200, r.text
+    r = requests.post(f"{B2}/api/auth/login",
+                      headers={"X-Forwarded-For": "198.51.100.8"},
+                      json={"username": "reg-b1", "password": "reg-pw-12345"})
+    assert r.status_code == 429, r.text
+    print("⑬ 注册/登录限速按真实 IP（XFF 分桶 / 伪造左端无效 / 不互相拖累）✓")
+
+# ⑭ 对端不受信时忽略 XFF：TRUSTED_PROXIES 置空，所有请求共用一个桶
+with TempServer(port=8003, env={"REGISTER_LIMIT_PER_HOUR": "2",
+                                "TRUSTED_PROXIES": ""}) as srv3:
+    B3 = srv3.base
+    for i, ip in enumerate(["198.51.100.7", "198.51.100.8"]):
+        r = requests.post(f"{B3}/api/auth/register", headers={"X-Forwarded-For": ip},
+                          json={"username": f"untrusted-{i}", "password": "reg-pw-12345"})
+        assert r.status_code == 201, r.text
+    r = requests.post(f"{B3}/api/auth/register", headers={"X-Forwarded-For": "198.51.100.9"},
+                      json={"username": "untrusted-x", "password": "reg-pw-12345"})
+    assert r.status_code == 429, r.text
+    print("⑭ 不受信对端：XFF 一律忽略，无法伪造成多来源 ✓")
+
 print("\n认证与隔离全部通过 ✓")

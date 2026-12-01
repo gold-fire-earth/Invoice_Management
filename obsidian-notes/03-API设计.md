@@ -61,7 +61,7 @@ GET 列表（带 company_count）/ POST 开户（role: admin|user）/ PATCH（�
 
 - 同号重复（POST/PATCH）：`409 {"detail":{"message":"同号发票已存在","existing_id":N}}`——前端用 existing_id 可跳转
 - 附件挂靠失败：`404 "附件 N 不存在或已归属其他发票"`（已归属的附件不能再挂第二张）
-- 注册：`403` 未开放注册（`ALLOW_REGISTRATION=0`）；`409` 用户名已被占用；`429` 同来源一小时内超过 20 次
+- 注册：`403` 未开放注册（`ALLOW_REGISTRATION=0`）；`409` 用户名已被占用；`429` 同一真实 IP 一小时内超过 20 次（`REGISTER_LIMIT_PER_HOUR` 可调）
 - 枚举校验：`422`，type/status 白名单见 `INVOICE_TYPES`/`REIMBURSE_STATUSES`
 
 ## GET /api/export

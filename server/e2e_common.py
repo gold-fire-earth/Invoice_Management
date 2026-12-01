@@ -15,17 +15,18 @@ VENV_PY = os.path.join(SERVER_DIR, ".venv", "bin", "python")
 
 
 class TempServer:
-    def __init__(self, port=8001, data_dir=None):
+    def __init__(self, port=8001, data_dir=None, env=None):
         self.port = port
         self.base = f"http://127.0.0.1:{port}"
         self._data_dir = data_dir  # 不传则自动建临时目录（v1 迁移测试要预置内容）
+        self._extra_env = env or {}  # 覆盖注册限速/受信代理等配置
 
     def __enter__(self):
         self.tmp = self._data_dir or tempfile.mkdtemp(prefix="fapiao-e2e-")
-        env = {**os.environ, "INVOICE_DATA_DIR": self.tmp}
+        env = {**os.environ, "INVOICE_DATA_DIR": self.tmp, **self._extra_env}
         self.proc = subprocess.Popen(
             [VENV_PY, "-m", "uvicorn", "main:app", "--app-dir", SERVER_DIR,
-             "--host", "127.0.0.1", "--port", str(self.port)],
+             "--host", "127.0.0.1", "--port", str(self.port), "--no-proxy-headers"],
             env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         for _ in range(60):
             try:

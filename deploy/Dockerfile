@@ -26,4 +26,6 @@ COPY --from=web /build/dist ./web/dist
 ENV INVOICE_DATA_DIR=/data
 EXPOSE 8000
 WORKDIR /app/server
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+# 真实客户端 IP 统一由应用层解析（auth.client_ip 读受信代理的 X-Forwarded-For）；
+# 关掉 uvicorn 自带的代理头改写，避免两套逻辑叠加。
+CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]

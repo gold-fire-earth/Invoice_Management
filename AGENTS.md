@@ -37,6 +37,6 @@ cd web && npm run dev          # :5173，/api 自动代理
 
 ## 下一步（按优先级）
 
-注册防滥用与容量护栏（真实 IP 限速/邀请码/附件配额）→ 真票验证解析 → PWA（manifest/service worker/相机直传）→ 对账单 PDF → OFD/OCR。多用户+自助注册、移动端响应式、导出、容器化均已完成（2026-11-20），部署手册在 [deploy/README.md](deploy/README.md)。完整待办在 06 末尾。
+注册防滥用（邀请码/邮箱验证）与附件配额 → 真票验证解析 → 对账单 PDF → OFD/OCR。多用户+自助注册、真实 IP 限速（2026-12-01）、移动端响应式、导出、容器化均已完成，部署手册在 [deploy/README.md](deploy/README.md)。完整待办在 06 末尾。**PWA / App 明确不做**（2026-12-01：门户内小功能，网页访问即可）。
 
 **每装一个 pip 包，当场更新 requirements.txt**（踩过：argon2 漏写导致镜像启动即崩，07 #9）。
