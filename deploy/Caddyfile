@@ -1,5 +1,6 @@
 # 过渡形态（2026-11-20）：IP 直连 Caddy → app。
 # 现已由 /srv/edge 的统一网关接管，本文件仅作单项目自托管模板保留。
+# 线上配置请改 /srv/edge；职责边界见 obsidian-notes/09-职责分工与上线流程.md
 http://43.143.38.103 {
 	encode gzip
 	reverse_proxy app:8000

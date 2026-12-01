@@ -6,13 +6,13 @@
 
 **它解决什么**：把散落在微信/邮箱/相册里的发票收据收进一个本地台账——原件永久存档（内容寻址去重）、字段结构化（机器解析预填 + 人工确认）、随取随用（多维筛选/搜索/导出），并跟踪每张票的报销状态。
 
-**当前状态**：**已可上云**——多用户（会话认证 + 数据隔离）与容器化部署（Docker + Caddy HTTPS + 热备份）均已完成并实测，部署手册见 [deploy/README.md](deploy/README.md)；安全模型与「不做零知识加密」的诚实声明见 [obsidian-notes/05-部署运维.md](obsidian-notes/05-部署运维.md)。
+**当前状态**：**已上线运行**——部署在云服务器，**开放自助注册**（登录页随时注册，数据按账号隔离）；多用户、容器化、热备份均已实测。**开发与部署分工见 [obsidian-notes/09-职责分工与上线流程.md](obsidian-notes/09-职责分工与上线流程.md)**：本仓库只负责代码与设计，线上 `git pull` 与 Caddy 配置由部署侧执行。安全模型与「不做零知识加密」的诚实声明见 [obsidian-notes/05-部署运维.md](obsidian-notes/05-部署运维.md)。
 
 **核心工作流**：拖入 PDF/OFD/图片 → 解析流水线自动预填（二维码 → PDF 文本 → 铁路票模板三级兜底）→ 确认表单过目（机器带出的字段带「自」标记）→ 入库（同号发票被唯一索引拦下，防重复报销）。
 
 **三个时间口径**是本系统的灵魂设计：开票日期 / 账期（人工指定，服务报销周期）/ 上传时间——报销提交月 ≠ 开票月，刻意不合并。
 
-**上手**：`cd server && .venv/bin/uvicorn main:app --port 8000` + `cd web && npm run dev` → http://localhost:5173 ，先到「设置」建公司，再录入发票。
+**上手**：`cd server && .venv/bin/uvicorn main:app --port 8000` + `cd web && npm run dev` → http://localhost:5173 ，先到「设置」建公司，再录入发票。线上站点直接在登录页注册即可使用（`ALLOW_REGISTRATION=0` 可关闭注册，改用 admin 开户）。
 
 ## 文档导航
 
@@ -29,6 +29,7 @@
 | [06-开发指南](obsidian-notes/06-开发指南.md) | 环境测试、代码约定、**设计纪律**、改动配方、待办 |
 | [07-踩坑记录](obsidian-notes/07-踩坑记录.md) | 现象→原因→解法→教训（改代码前先翻） |
 | [08-变更日志](obsidian-notes/08-变更日志.md) | 按时间倒序的全部变更 |
+| [09-职责分工与上线流程](obsidian-notes/09-职责分工与上线流程.md) | **开发侧 / 部署侧职责边界、交接模板、现网红线** |
 
 ## 功能
 
@@ -118,6 +119,7 @@ npm run dev
 |---|---|---|
 | GET | `/api/auth/status` | 启动探测：当前用户 / 是否需要初始化管理员 |
 | POST | `/api/auth/bootstrap` | 初始化首个管理员（仅当无用户时，认领存量数据） |
+| POST | `/api/auth/register` | 自助注册（默认开放；只建普通用户；`ALLOW_REGISTRATION=0` 可关） |
 | POST | `/api/auth/login` | 登录（httpOnly cookie；5 错锁 5 分钟） |
 | POST | `/api/auth/logout` | 登出并清会话 |
 | GET/POST | `/api/admin/users` | 用户管理（仅 admin；PATCH/DELETE 同前缀） |
@@ -160,6 +162,7 @@ npm run dev
 - [x] 里程碑 4：导出 xlsx + 原件 zip
 - [x] 里程碑 5：多用户——argon2 会话认证、owner 数据隔离、登录限速、初始化管理员（认领存量数据）、admin 用户管理
 - [x] 里程碑 6：容器化与部署——单镜像（含前端静态伺服）、docker-compose + Caddy 自动 HTTPS、热备份脚本（快照+轮转）、回收站 30 天自动清除；**容器冒烟实测通过**，部署手册见 [deploy/README.md](deploy/README.md)
+- [ ] 注册防滥用与容量护栏（真实 IP 限速、可选邀请码、附件配额）
 - [ ] 真票验证解析管线（上线前置条件）
 - [ ] 报纸风对账单 PDF 导出
 - [ ] 解析增强：OFD 结构化、macOS Vision 本地 OCR（拍照件）

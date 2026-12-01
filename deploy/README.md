@@ -2,6 +2,10 @@
 
 两种故事，同一个镜像。**共同点：数据全在挂载的 `/data` 卷里（invoice.db + files/），备份单元就是它。**
 
+> **职责边界**：本文是**部署侧**操作手册。服务器上的 agent 只做 `git pull` + Caddy/网关配置 + 重建重启 + 健康检查；功能与代码改动只在开发侧（本仓库）进行。完整分工与交接模板见 [../obsidian-notes/09-职责分工与上线流程.md](../obsidian-notes/09-职责分工与上线流程.md)。
+>
+> **现网（2026-12-01）**：线上入口由 `/srv/edge` 统一网关接管，本目录 `Caddyfile` 仅为单项目自托管模板；改线上路由请改网关配置，不要直接套用本文件。
+
 ## 故事二 · 自托管（最简，先试这个）
 
 单容器，HTTP 直出，适合自己跑在家里/NAS/内网，或套你自己的反代：
@@ -12,7 +16,7 @@ docker build -f deploy/Dockerfile -t fapiao .
 docker run -d --name fapiao -p 8080:8000 -v ./data:/data --restart unless-stopped fapiao
 ```
 
-打开 http://服务器IP:8080 → 初始化管理员 → 设置页给家人朋友开账号。
+打开 http://服务器IP:8080 → 初始化管理员 → 之后任何人可在登录页**自助注册**（默认开放；`ALLOW_REGISTRATION=0` 关闭后改由设置页开账号）。
 数据在宿主机 `./data/`，`docker rm` 不会丢。
 
 ## 故事一 · 一台云服务器多账号（自动 HTTPS）

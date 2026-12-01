@@ -16,8 +16,9 @@ tags: [技术归档, API]
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/auth/status` | `{user, needs_bootstrap}`——前端启动问一次 |
+| GET | `/api/auth/status` | `{user, needs_bootstrap, allow_registration}`——前端启动问一次 |
 | POST | `/api/auth/bootstrap` | 首个管理员（仅当无用户时），**认领存量无主数据** |
+| POST | `/api/auth/register` | 自助注册 `{username,password}` → 201 + 建会话；只建 `role=user`；关闭时 403，重名 409，限速 429 |
 | POST | `/api/auth/login` | 限速：同 (IP,用户名) 5 错锁 5 分钟（429） |
 | POST | `/api/auth/logout` | 销会话 + 清 cookie |
 | POST | `/api/auth/change-password` | 验旧密；其他会话全踢、当前保留 |
@@ -60,6 +61,7 @@ GET 列表（带 company_count）/ POST 开户（role: admin|user）/ PATCH（�
 
 - 同号重复（POST/PATCH）：`409 {"detail":{"message":"同号发票已存在","existing_id":N}}`——前端用 existing_id 可跳转
 - 附件挂靠失败：`404 "附件 N 不存在或已归属其他发票"`（已归属的附件不能再挂第二张）
+- 注册：`403` 未开放注册（`ALLOW_REGISTRATION=0`）；`409` 用户名已被占用；`429` 同来源一小时内超过 20 次
 - 枚举校验：`422`，type/status 白名单见 `INVOICE_TYPES`/`REIMBURSE_STATUSES`
 
 ## GET /api/export
