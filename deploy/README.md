@@ -2,7 +2,7 @@
 
 两种故事，同一个镜像。**共同点：数据全在挂载的 `/data` 卷里（invoice.db + files/），备份单元就是它。**
 
-> **职责边界**：本文是**部署侧**操作手册。服务器上的 agent 只做 `git pull` + Caddy/网关配置 + 重建重启 + 健康检查；功能与代码改动只在开发侧（本仓库）进行。完整分工与交接模板见 [../obsidian-notes/09-职责分工与上线流程.md](../obsidian-notes/09-职责分工与上线流程.md)。
+> **职责边界**：本文是**部署侧**操作手册。服务器上的 agent 只做 `git pull` + Caddy/网关配置 + 重建重启 + 健康检查；功能与代码改动只在开发侧（本仓库）进行。完整分工与红线见 [../obsidian-notes/开发指南.md](../obsidian-notes/开发指南.md)。
 >
 > **现网（2026-12-01）**：线上入口由 `/srv/edge` 统一网关接管，本目录 `Caddyfile` 仅为单项目自托管模板；改线上路由请改网关配置，不要直接套用本文件。
 
@@ -44,9 +44,11 @@ Caddy 会自动签发 Let's Encrypt 证书并续期。80/443 防火墙记得放�
 | `ID_CLIENT_SECRET` | 空 | **只进服务端**；不要写进任何前端文件或日志 |
 | `ID_REDIRECT_URI` | 空 | 必须与身份服务注册值逐字一致（含协议/域名/路径） |
 | `ALLOW_LOCAL_LOGIN` | `1` | SSO 开启时保留本地密码登录（break-glass）；`0` = 本地登录 403 |
+| `MAX_UPLOAD_MB` | `20` | 单个附件上传上限（MB），`0` 表示不限；超限返回 413 且不落盘 |
+| `USER_STORAGE_QUOTA_MB` | `500` | 单用户附件总配额（MB），`0` 表示不限；超限返回 413 且不落盘 |
 | `TZ` | `Asia/Shanghai` | 台账时间口径 |
 
-> 镜像 CMD 带 `--no-proxy-headers`：真实客户端 IP 由应用层统一解析，**不要**再用 uvicorn 的 `--forwarded-allow-ips` 双管，否则两层逻辑会打架（07 #10）。
+> 镜像 CMD 带 `--no-proxy-headers`：真实客户端 IP 由应用层统一解析，**不要**再用 uvicorn 的 `--forwarded-allow-ips` 双管，否则两层逻辑会打架（见 `obsidian-notes/踩坑记录.md` #10）。
 
 ## 统一身份（SSO）
 

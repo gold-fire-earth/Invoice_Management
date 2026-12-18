@@ -1,7 +1,14 @@
 # 构建上下文里不需要的东西
+.git/
+.obsidian/
+.pytest_cache/
 data/
+docs/
 mockups/
 obsidian-notes/
+server/tests/
+server/e2e_*_check.py
+server/requirements-dev.txt
 **/__pycache__/
 **/.venv/
 web/node_modules/

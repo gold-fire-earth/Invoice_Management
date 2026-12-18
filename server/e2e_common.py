@@ -1,7 +1,7 @@
 """E2E 公用：临时数据目录 + 独立端口的 uvicorn 子进程 + 开号登录助手。
 
 每个测试脚本各自起一个干净服务（INVOICE_DATA_DIR 指向临时目录），
-不碰 data/ 里的真实数据。教训来源：07-踩坑记录 #7（别用长 shell 管道做验证）。
+不碰 data/ 里的真实数据。教训来源：obsidian-notes/踩坑记录.md #7（别用长 shell 管道做验证）。
 """
 import os
 import subprocess

@@ -15,6 +15,9 @@ services:
       - ID_REDIRECT_URI=${ID_REDIRECT_URI:-}
       # break-glass：身份服务故障时仍可用本地管理员账号进入
       - ALLOW_LOCAL_LOGIN=${ALLOW_LOCAL_LOGIN:-1}
+      # 附件上传与单用户总配额（MB，0 表示不限）
+      - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-20}
+      - USER_STORAGE_QUOTA_MB=${USER_STORAGE_QUOTA_MB:-500}
     volumes:
       - ./data:/data          # 发票数据库 + 附件全在这（备份单元）
     restart: unless-stopped

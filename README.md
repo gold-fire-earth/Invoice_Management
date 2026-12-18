@@ -1,59 +1,48 @@
 # 发票盒 Invoice Ledger
 
-本地优先的个人/小团队发票归档与报销追踪系统。纸墨台账设计（老报纸风），FastAPI + SQLite + Vue 3，单机可跑，无外部依赖服务。
+本地优先的个人/小团队发票归档与报销追踪系统。「现代纸墨台账 2.0」设计（明暗双主题，零第三方 UI 组件库），FastAPI + SQLite + Vue 3，单机可跑，零外部服务依赖。
 
 ## 项目概览
 
-**它解决什么**：把散落在微信/邮箱/相册里的发票收据收进一个本地台账——原件永久存档（内容寻址去重）、字段结构化（机器解析预填 + 人工确认）、随取随用（多维筛选/搜索/导出），并跟踪每张票的报销状态。
+**它解决什么**：把散落在微信/邮箱/相册里的发票收据收进一个统一台账——原件永久存档（SHA-256 内容寻址去重）、字段结构化（机器解析预填 + 左图右表人工核对）、随取随用（URL 联动多维筛选/搜索/导出），并跟踪每张票的报销状态。
 
-**当前状态**：**已上线运行**——部署在云服务器，**开放自助注册**（登录页随时注册，数据按账号隔离）；多用户、容器化、热备份均已实测。**认证已接入统一身份 [id.wayne-apps.online](https://id.wayne-apps.online)**（2026-12-01，门户通行证；本地密码登录降级为 break-glass）。**开发与部署分工见 [obsidian-notes/09-职责分工与上线流程.md](obsidian-notes/09-职责分工与上线流程.md)**：本仓库只负责代码与设计，线上 `git pull` 与 Caddy 配置由部署侧执行。安全模型与「不做零知识加密」的诚实声明见 [obsidian-notes/05-部署运维.md](obsidian-notes/05-部署运维.md)。
+**当前状态**：**已上线运行**（云服务器，开放自助注册，数据按账号隔离）；**认证已接入统一身份 [id.wayne-apps.online](https://id.wayne-apps.online)**（授权码 + PKCE，本地密码登录保留为 break-glass）。开发与部署分工见 [obsidian-notes/开发指南.md](obsidian-notes/开发指南.md) 与 [deploy/README.md](deploy/README.md)。
 
-**核心工作流**：拖入 PDF/OFD/图片 → 解析流水线自动预填（二维码 → PDF 文本 → 铁路票模板三级兜底）→ 确认表单过目（机器带出的字段带「自」标记）→ 入库（同号发票被唯一索引拦下，防重复报销）。
+**核心工作流**：拖入或选择 PDF/OFD/图片 → 解析流水线自动预填（二维码 → PDF 文本 → 铁路票模板三级兜底）→ 双栏弹窗内边看原件边核对（机器带出的字段带「自」标记）→ 入库（同公司同号唯一索引拦截，跨公司同号软提醒）。
 
-**三个时间口径**是本系统的灵魂设计：开票日期 / 账期（人工指定，服务报销周期）/ 上传时间——报销提交月 ≠ 开票月，刻意不合并。
-
-**上手**：`cd server && .venv/bin/uvicorn main:app --port 8000` + `cd web && npm run dev` → http://localhost:5173 ，先到「设置」建公司，再录入发票。线上站点直接在登录页注册即可使用（`ALLOW_REGISTRATION=0` 可关闭注册，改用 admin 开户）。
+**三个时间口径**：开票日期 / 账期（人工指定，服务报销周期）/ 上传时间——报销提交月 ≠ 开票月，刻意不合并。
 
 ## 文档导航
 
-深度文档在 `obsidian-notes/`（Obsidian 约定，接手者从这里读起）：
+技术归档在 `obsidian-notes/`，设计规范在 `docs/DESIGN.md`：
 
 | 文档 | 内容 |
 |---|---|
-| [00-项目概览](obsidian-notes/00-项目概览.md) | 定位、快速入口、设计理念、部署两故事 |
-| [01-技术架构](obsidian-notes/01-技术架构.md) | 组件图、两步式录入、连接管理、内容寻址 |
-| [02-数据设计](obsidian-notes/02-数据设计.md) | 表结构、**唯一索引 NULL 陷阱**、迁移策略 |
-| [03-API设计](obsidian-notes/03-API设计.md) | 端点、查询参数、错误约定、stats 形状 |
-| [04-核心算法](obsidian-notes/04-核心算法.md) | 解析流水线：二维码/正则/铁路票，验证状态 |
-| [05-部署运维](obsidian-notes/05-部署运维.md) | 运行/备份/云部署/安全模型 |
-| [06-开发指南](obsidian-notes/06-开发指南.md) | 环境测试、代码约定、**设计纪律**、改动配方、待办 |
-| [07-踩坑记录](obsidian-notes/07-踩坑记录.md) | 现象→原因→解法→教训（改代码前先翻） |
-| [08-变更日志](obsidian-notes/08-变更日志.md) | 按时间倒序的全部变更 |
-| [09-职责分工与上线流程](obsidian-notes/09-职责分工与上线流程.md) | **开发侧 / 部署侧职责边界、交接模板、现网红线** |
+| [项目概览](obsidian-notes/项目概览.md) | 定位、快速入口、技术栈与功能边界 |
+| [技术架构](obsidian-notes/技术架构.md) | 前后端分层、两步录入、SSO 双轨、数据铁律与 API 速查 |
+| [开发指南](obsidian-notes/开发指南.md) | 5 分钟启动、pytest 全量测试、开发/部署分工与待办 |
+| [踩坑记录](obsidian-notes/踩坑记录.md) | 真实踩过的硬教训（改代码前先翻） |
+| [设计规范](docs/DESIGN.md) | 现代纸墨台账 2.0 双主题色板（WCAG AA）、单行 56px 顶栏、46px 行高与印章红白名单 |
+| [部署手册](deploy/README.md) | Docker 单镜像、docker-compose、环境变量、热备份与安全模型 |
 
-## 功能
+## 核心功能
 
-- **两步式录入**：拖入 PDF/OFD/图片 → 自动解析预填（二维码优先、PDF 文本层兜底、12306 客票模板）→ 人工过目确认 → 入库。解析失败的文件退化成手动填表，绝不阻塞
-- **同号去重**：同公司下同号发票不允许重复在册（数据库唯一索引兜底，防重复报销）
-- **三时间口径**：开票日期 / 账期（人工指定）/ 上传时间——报销周期与开票月份经常错位，刻意不合并
-- **报销状态机**：未报销 → 报销中 → 已报销，支持批量改状态
-- **替代票与待核对**：收据/行程单等替代票单独标记；机器解析结果一律 `待核对`，人工核对后取消
-- **按月归档 / 全部列表**两种台账视图，月抽屉可折叠
-- **回收站**：软删除，可恢复、可彻底删除
-- **导出**：清单 xlsx（纸墨风排版，合计行公式）+ 原件包 zip（清单 + `日期_销售方_金额_号码` 人话命名的附件，**可选 AES 加密**），按当前筛选或按选中导出——报销提交一包走
-- **防呆**：同公司同号硬拦（409）、跨公司同号软提醒、解析交叉校验（金额勾稽/号码位数/二维码与票面矛盾时红字警示）
-- **概览对账单**：月度三口径统计、报销进度、类型构成
-- **多公司**：报销抬头（公司）维度隔离，顶栏切换
-- 明暗双主题（纸白/夜账）
+- **两步式录入与真实原件预览**：支持拖拽与多文件队列上传；内置 `FilePreviewer`（图片点击缩放、PDF 内嵌预览 + 新窗口/下载兜底、OFD 诚实提示卡），实现左图右表双栏核对；编辑弹窗支持多附件切换、补充上传挂靠及可折叠「更多票面字段」
+- **同号去重与防呆**：同公司同号 409 硬拦、跨公司同号 Toast 软提醒、解析交叉校验警示
+- **三时间口径与待核对闭环**：开票日期 / 账期 / 上传时间独立统计；顶栏直达「待核对」，台账支持 URL 双向联动筛选、防抖中文 IME 搜索与一键重置
+- **批量操作与报销状态机**：未报销 → 报销中 → 已报销；支持单事务按用户隔离的批量改状态、批量标记已核对、批量移入回收站
+- **概览对账单钻取**：顶部指标、报销构成、票种构成与月度三口径均支持点击直达台账对应筛选视图，并展示当前用户附件存储用量
+- **导出**：清单 `.xlsx`（纸墨风排版，合计行公式）+ 原件包 `.zip`（人话命名附件，可选 AES 加密），支持按筛选或选中导出
+- **配额与安全护栏**：`MAX_UPLOAD_MB` 单文件上限与 `USER_STORAGE_QUOTA_MB` 用户总配额预校验（超限 413 且不落盘不写库）；附件 MIME 仅按存储扩展名推导；全站零原生 `alert/confirm/prompt` 与 `<select>`
 
 ## 技术栈
 
 | 层 | 选型 | 说明 |
 |---|---|---|
-| 后端 | Python 3.10+ · FastAPI · stdlib sqlite3 | WAL 模式，无 ORM，schema 一张文件 |
-| 解析 | pypdfium2 · OpenCV · numpy | PDF 渲染+文本、二维码解码（小图自动放大） |
-| 前端 | Vue 3 · Vite · vue-router · lucide-vue-next | 无组件库，设计 token 手写 |
-| 存储 | SQLite 单文件 + 内容寻址附件目录 | `data/` 整个目录即备份单元 |
+| 后端 | Python 3.10+ · FastAPI · stdlib sqlite3 | WAL 模式，无 ORM，`schema.sql` 统一建表 |
+| 解析 | pypdfium2 · OpenCV · numpy · pillow | PDF 渲染/文本抽取、二维码解码（小图自动放大） |
+| 前端 | Vue 3 · Vite 6 · vue-router(hash) · lucide-vue-next | 无组件库，模块化 CSS Token（`web/src/styles/`） |
+| 存储 | SQLite 单文件 + SHA-256 内容寻址附件目录 | `data/` 整目录即备份单元 |
 
 ## 快速开始
 
@@ -63,12 +52,12 @@
 cd server
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8000
+.venv/bin/uvicorn main:app --app-dir . --host 127.0.0.1 --port 8000
 ```
 
 交互式 API 文档：http://127.0.0.1:8000/docs
 
-### 2. 前端（127.0.0.1:5173，/api 代理到后端）
+### 2. 前端（127.0.0.1:5173，`/api` 自动代理到后端）
 
 ```bash
 cd web
@@ -76,112 +65,78 @@ npm install
 npm run dev
 ```
 
-打开 http://localhost:5173 ，首次会引导「初始化管理员」（本地已有数据自动归入名下），再进「设置」添加公司（报销抬头），回「发票」录入。要给朋友开账号：设置页（admin）→ 用户管理。
+打开 http://localhost:5173 ，首次会引导「初始化管理员」（本地存量数据自动归入名下），再进「设置」添加公司（报销抬头）即可开始录入。
 
-生产构建：`npm run build`，产物在 `web/dist/`，由反向代理同时伺服静态文件与 `/api`。
+生产构建：`cd web && npm run build`（产物在 `web/dist/`，生产环境由后端容器一并伺服）。
+
+### 3. 测试（封闭式，不碰 `data/`）
+
+```bash
+cd server
+.venv/bin/pip install -r requirements-dev.txt   # 仅首次
+.venv/bin/python -m pytest -q                   # 单元测试 + 6 组封闭式 E2E
+```
 
 ## 目录结构
 
 ```
 ├── server/
 │   ├── main.py            # FastAPI 入口（会话认证、安全响应头、生产静态伺服）
-│   ├── auth.py            # argon2、服务端 session、登录限速、current_user 依赖
+│   ├── auth.py            # argon2、服务端 session、真实 IP 限速、current_user 依赖
 │   ├── sso.py             # 统一身份客户端：state/PKCE、换令牌、/api/me、登出
-│   ├── db.py              # sqlite3 连接（WAL）与版本迁移
+│   ├── db.py              # sqlite3 连接（WAL）与增量版本迁移
 │   ├── schema.sql         # 全部表结构（user_version 由 db.py 管理）
 │   ├── storage.py         # 附件内容寻址落盘 files/ab/cd/<sha256>.<ext>
 │   ├── backup.py          # 热备份（VACUUM INTO + 附件归档 + 轮转）
-│   ├── e2e_*_check.py     # 认证/解析/导出/杂项端到端自检
-│   ├── routers/
-│   │   ├── auth.py        # 初始化管理员 / 登录 / 登出 / 改密（break-glass）
-│   │   ├── sso.py         # /auth/login、/auth/callback、/auth/logout + 错误页
-│   │   ├── admin.py       # 用户管理（仅 admin）
-│   │   ├── companies.py   # 公司 CRUD
-│   │   ├── invoices.py    # 录入/筛选分页/搜索/PATCH/回收站/parse
-│   │   ├── files.py       # 上传/下载/预览
-│   │   ├── stats.py       # 概览聚合
-│   │   └── export.py      # xlsx 清单 / zip 原件包（可选 AES）
-│   └── parsing/
-│       ├── pipeline.py    # 嗅探分发：二维码 → 文本 → 铁路票
-│       ├── qr.py          # 二维码解码 + 数电票逗号串字段提取
-│       ├── pdf.py         # pypdfium2 文本层 + 首页渲染
-│       ├── invoice_text.py# 数电票/增值税票正则
-│       └── railway.py     # 12306 客票（含自动行程备注）
-├── web/                   # Vue 3 前端（报纸风台账）
+│   ├── routers/           # auth / sso / admin / companies / invoices / files / stats / export
+│   ├── parsing/           # pipeline / qr / pdf / invoice_text / railway
+│   └── tests/             # pytest 套件 + 6 组 e2e_*_check.py 回归入口
+├── web/src/
+│   ├── styles/            # tokens / base / layout / components / pages / responsive
+│   ├── constants.js       # 统一枚举与筛选选项
+│   ├── store.js           # 全局响应式状态与去重统计刷新
+│   ├── ui.js              # 纸墨风 toast / confirmDialog / passwordDialog
+│   ├── pages/             # LedgerPage / OverviewPage / SettingsPage / LoginPage
+│   └── components/        # AppSelect / FilePreviewer / EntryModal / EditModal / 全局反馈弹窗
 ├── deploy/                # Dockerfile / docker-compose / Caddyfile / 部署手册
-├── data/                  # 运行时数据：invoice.db + files/（gitignore）
-└── mockups/               # 设计静态稿（纸墨台账）
+├── docs/                  # DESIGN.md（现行设计规范）及重构过程文档
+├── obsidian-notes/        # 精简 4 篇技术归档
+└── data/                  # 运行时数据：invoice.db + files/（gitignore）
 ```
 
 ## API 一览
 
-除认证端点与 `/api/health` 外，所有业务端点都要携带会话 cookie；数据按 owner 隔离，越权返回 404。
+除认证端点与 `/api/health` 外，所有业务端点均需会话 cookie；数据按 `owner_id` 隔离，越权返回 404。
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/api/auth/status` | 启动探测：当前用户 / 是否需要初始化管理员 / SSO 与本地登录开关 |
-| GET | `/auth/login` · `/auth/callback` · `/auth/logout` | 统一身份授权码 + PKCE 往返、登出（根路径，非 /api） |
-| POST | `/api/auth/bootstrap` | 初始化首个管理员（仅当无用户时，认领存量数据） |
-| POST | `/api/auth/register` | 自助注册（默认开放；只建普通用户；`ALLOW_REGISTRATION=0` 可关） |
-| POST | `/api/auth/login` | 登录（httpOnly cookie；5 错锁 5 分钟） |
-| POST | `/api/auth/logout` | 登出并清会话 |
+| GET | `/api/auth/status` | 启动探测：当前用户、SSO/本地开关、附件已用空间与配额字节数 |
+| GET | `/auth/login` · `/auth/callback` · `/auth/logout` | 统一身份授权码 + PKCE 往返、登出 |
+| POST | `/api/auth/bootstrap` · `register` · `login` · `logout` | 本地管理员初始化、自助注册、break-glass 登录与登出 |
 | GET/POST | `/api/admin/users` | 用户管理（仅 admin；PATCH/DELETE 同前缀） |
 | GET/POST | `/api/companies` | 公司列表（带发票数）/ 建公司（报销抬头） |
-| GET | `/api/invoices?month&period&type&status&substitute&q&trashed&page` | 列表：筛选+搜索+分页；`q` 支持金额精确命中 |
-| POST | `/api/invoices` | 录入（可带 `file_ids` 挂附件）；同号 409 并返回已存在 id |
-| PATCH | `/api/invoices/{id}` | 行内编辑 / 追加附件 / 改状态 |
-| DELETE | `/api/invoices/{id}?purge` | 软删除进回收站；`purge=true` 彻底删除 |
-| POST | `/api/invoices/{id}/restore` | 从回收站恢复 |
+| GET | `/api/invoices` | 列表筛选分页（`company_id`/`month`/`period`/`type`/`status`/`substitute`/`needs_review`/`q`/`trashed`/`page`） |
+| POST | `/api/invoices` · `PATCH/DELETE /api/invoices/{id}` · `POST /api/invoices/{id}/restore` | 录入（同号 409）、编辑/追加附件、软删/彻底删、恢复 |
+| POST | `/api/invoices/batch` | 单事务按 owner 隔离批量操作（`set_status` / `mark_reviewed` / `trash`，上限 500 条） |
 | POST | `/api/invoices/parse` | `{file_ids:[...]}` → 逐文件解析返回预填字段（不写库） |
-| POST | `/api/files/upload` | multipart 多文件上传，内容寻址去重 |
-| GET | `/api/files/{id}/download·preview` | 下载 / 内联预览 |
-| GET | `/api/stats?company_id&month` | 概览：总额/替代票/待核对/状态/类型/本月三口径 |
-| GET | `/api/export?format=xlsx\|zip&…筛选` | 导出清单/原件包；`ids=` 按选中导出，`password=` 加密 zip |
-
-## 数据与备份
-
-- **备份单元就是 `data/` 目录**：`invoice.db` + `files/`
-- 热备份（不停服）：
-
-  ```bash
-  sqlite3 data/invoice.db "VACUUM INTO 'backup/db-$(date +%F).sqlite'"
-  rsync -a data/files/ backup/files/
-  ```
-
-- 附件按内容哈希存储：同一文件无论传多少次磁盘只占一份
-- 发票含个人信息与税号，**备份上云前先加密**（restic / 加密 zip）
-
-## 设计说明
-
-- **解析的诚实边界**：票种旗标映射与 PDF 渲染找码基于常见样本实现，未见真实票据验证前一律 `待核对`，字段矛盾时红字警示（勾稽/号码位数/二维码与票面冲突）；不做发票联网验真（无面向个人的官方 API）；附件响应 MIME 从存储扩展名推导，不信任上传声明（防伪造内联渲染）
-- **账期独立于开票月**是刻意的：报销提交月 ≠ 开票月
-- 前端无组件库：设计 token（`web/src/app.css`）驱动明暗两套主题
+| POST | `/api/files/upload` | multipart 上传（单文件上限 + 用户总配额预校验，超限 413） |
+| GET | `/api/files/{id}/download` · `preview` | 下载 / 内联预览（扩展名白名单 MIME） |
+| GET | `/api/stats?company_id&month` | 概览聚合：总额/替代票/待核对/状态/类型/三口径/存储用量 |
+| GET | `/api/export?format=xlsx\|zip&...` | 导出清单或原件包（支持 `needs_review`、`ids=` 与 `password=` 加密） |
 
 ## 路线图
 
-- [x] 里程碑 1–2：schema、CRUD、筛选、回收站、附件哈希存储
-- [x] 里程碑 3：解析流水线（二维码/文本/铁路票）
-- [x] 前端：报纸风台账 + 录入弹窗 + 概览 + 设置
-- [x] 里程碑 4：导出 xlsx + 原件 zip
-- [x] 里程碑 5：多用户——argon2 会话认证、owner 数据隔离、登录限速、初始化管理员（认领存量数据）、admin 用户管理
-- [x] 里程碑 6：容器化与部署——单镜像（含前端静态伺服）、docker-compose + Caddy 自动 HTTPS、热备份脚本（快照+轮转）、回收站 30 天自动清除；**容器冒烟实测通过**，部署手册见 [deploy/README.md](deploy/README.md)
-- [x] 统一身份 SSO（id.wayne-apps.online，授权码 + PKCE + 审计，2026-12-01）
-- [x] 真实 IP 限速（注册与登录锁定，2026-12-01）
-- [ ] 注册防滥用（邀请码/邮箱验证）与附件配额
-- [ ] ~~PWA / 移动 App~~（2026-12-01 决定不做：门户内小功能，网页访问即可）
-- [ ] 真票验证解析管线（上线前置条件）
-- [ ] 报纸风对账单 PDF 导出
-- [ ] 解析增强：OFD 结构化、macOS Vision 本地 OCR（拍照件）
-- [ ] pytest 正式化（当前为封闭式 E2E 脚本）
+- [x] 核心台账 CRUD、三时间口径、回收站、内容寻址附件存储与三级解析流水线
+- [x] 导出纸墨风 `.xlsx` 与可选 AES 加密 `.zip` 原件包
+- [x] 多用户会话认证、owner 隔离、真实 IP 限速、统一身份 SSO（授权码 + PKCE）
+- [x] 容器化单镜像部署、Caddy 自动 HTTPS、热备份脚本与回收站自动清理
+- [x] 现代纸墨台账 2.0 重构：批量操作 API、待核对闭环、上传配额护栏、双栏原件预览、全站无原生弹窗、`pytest` 正式化回归套件
+- [ ] 真票实测校验解析管线与 `TYPE_FLAGS`（含 12306 新版铁路电子发票）
+- [ ] 注册防滥用（可选邀请码 / 邮箱验证）与隐私说明页
+- [ ] 纸墨风对账单 PDF 导出、OFD 结构化解析 / 本地 OCR
+- [ ] ~~PWA / 移动 App~~（明确不做：网页三端响应式已满足）
 
-## 部署与安全模型（上线给他人用之前必读）
+## 安全模型（给部署者的诚实声明）
 
-**威胁模型分层**：
-
-| 要防什么 | 手段 | 状态 |
-|---|---|---|
-| 传输窃听 | Caddy 自动 HTTPS | ✅ 已实现（`deploy/`） |
-| 磁盘被偷 | 静态加密（LUKS/SQLCipher） | 可选 |
-| 部署者偷看 | 技术上无法完全防止（解析流水线需读明文） | 见下 |
-
-**诚实声明**：服务端解析（二维码/文本抽取）必须读取发票明文，因此无法对部署者做到零知识。需要真私密的用户应自行部署独立实例（Docker 镜像，数据物理隔离）。产品层面将做到：admin 无任何查看他人数据的入口，所有查询强制按会话用户过滤。
+- **已覆盖**：HTTPS 传输加密、argon2 密码哈希、httpOnly 会话、真实 IP 限速、owner 数据隔离、扩展名白名单 MIME、安全响应头与上传配额护栏。
+- **诚实边界**：服务端解析（二维码/文本抽取）必须读取发票明文，因此技术上无法对部署者做到零知识；需要真私密请使用 `deploy/Dockerfile` 自托管独立实例。

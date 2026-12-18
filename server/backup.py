@@ -6,7 +6,7 @@
     .venv/bin/python backup.py --out /mnt/nas/fapiao
 
 产物形如 backup-20261118-030000.tar.gz，内含 invoice.db 与 files/ 全量。
-要上云：先加密再传（示例见 obsidian-notes/05-部署运维.md）：
+要上云：先加密再传（示例见 deploy/README.md）：
     restic backup data/backups/    # 或
     openssl enc -aes-256-cbc -pbkdf2 -in backup-xxx.tar.gz -out backup-xxx.tar.gz.enc
 """
