@@ -1,0 +1,400 @@
+/* ============================================================
+   页面样式：台账 / 回收站 / 概览 / 设置 / 登录
+   ============================================================ */
+
+/* ============ 筛选行 ============ */
+.filters {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.filters input[type="month"] { width: 136px; }
+.filters .search { margin-left: auto; }
+.filters .search input { padding-right: 28px; }
+.search-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.search-clear svg { width: 13px; height: 13px; }
+.search-clear:hover { background: var(--hover); color: var(--ink); }
+
+.filter-chip {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.filter-chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.filter-chip.active {
+  border-color: var(--seal);
+  background: var(--seal-soft);
+  color: var(--seal);
+  font-weight: 600;
+}
+
+/* ============ 台账表格（标准密度 46px + 中屏横向滚动防裁切） ============ */
+.sheet {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+table { width: 100%; border-collapse: collapse; }
+.sheet.ledger table { min-width: 960px; }
+thead th {
+  font-family: var(--serif);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  text-align: left;
+  padding: 10px 10px 8px;
+  border-bottom: 3px double var(--ink); /* 台账签名元素：双细线 */
+  white-space: nowrap;
+}
+thead th.num,
+tbody td.num { text-align: right; }
+tbody td {
+  padding: 0 10px;
+  height: 46px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 220px;
+  font-size: 14px;
+}
+tbody tr { transition: background var(--dur-fast) var(--ease-out); }
+tbody tr:hover { background: var(--hover); }
+tbody tr.data:last-child td { border-bottom: none; }
+tbody tr.selected td { background: var(--hover); }
+tbody tr.selected td:first-child { box-shadow: inset 2px 0 0 var(--seal); }
+.col-check { width: 36px; }
+.col-type { width: 72px; }
+.col-act { width: 92px; }
+.cell-number { font-family: var(--mono); font-size: 13.5px; max-width: 260px; }
+.cell-amount { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; }
+.cell-date { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+.cell-dim { color: var(--ink-2); }
+
+.badge-review {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 5px;
+  margin-left: 6px;
+  border-radius: 2px;
+  border: 1px solid var(--seal);
+  background: var(--seal-soft);
+  color: var(--seal);
+  font-family: var(--sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  vertical-align: middle;
+}
+
+/* 加载骨架 */
+.skeleton-row td { height: 46px; padding: 0 12px; }
+.skeleton-bar {
+  height: 14px;
+  border-radius: 3px;
+  background: var(--hover);
+  opacity: 0.7;
+  animation: skelPulse 1.3s ease-in-out infinite;
+}
+@keyframes skelPulse {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.9; }
+}
+
+/* 窄屏才显示的账期附注（与开票日期同格） */
+.cell-period-inline { display: none; }
+
+/* 按月抽屉 */
+tr.grp-head td {
+  height: 42px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-alt);
+}
+tbody.grp + tbody.grp .grp-head td { border-top: 2px solid var(--ink); }
+.grp-head-in {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+}
+.grp-head-in .caret { color: var(--ink-2); display: inline-flex; }
+.grp-head-in .caret svg { transition: transform 140ms var(--ease-out); width: 14px; height: 14px; }
+tbody.collapsed .grp-head-in .caret svg { transform: rotate(-90deg); }
+.grp-head-in .g-title {
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+}
+.grp-head-in .g-meta {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+tbody.collapsed > tr.data { display: none; }
+tbody.collapsed .grp-head td { border-bottom: 3px double var(--ink); }
+
+/* 行内操作：默认低存在感常驻，hover/focus 升至 1 */
+.rowact { display: flex; gap: 2px; opacity: 0.45; transition: opacity var(--dur-fast) var(--ease-out); }
+tr:hover .rowact,
+tr:focus-within .rowact { opacity: 1; }
+.rowact .iconbtn { width: 27px; height: 27px; }
+.rowact .iconbtn:hover { color: var(--ink); background: var(--paper); }
+.rowact .iconbtn.danger:hover { color: var(--seal); background: var(--seal-soft); }
+
+/* ============ 合计条与分页 ============ */
+.totalbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-top: 3px double var(--ink);
+  font-size: 13px;
+  flex-wrap: wrap;
+}
+.totalbar .sum { font-family: var(--mono); font-size: 16px; font-variant-numeric: tabular-nums; }
+.totalbar .label { font-family: var(--serif); color: var(--ink-2); letter-spacing: 0.06em; }
+.batch { display: none; gap: 6px; margin-left: 4px; align-items: center; flex-wrap: wrap; }
+.totalbar.has-sel .batch { display: inline-flex; }
+.selinfo { display: none; }
+.totalbar.has-sel .selinfo { display: inline; }
+.totalbar .right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+.pager { display: flex; align-items: center; gap: 4px; }
+.pager button {
+  min-width: 27px;
+  height: 27px;
+  padding: 0 5px;
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.pager button:hover:not(:disabled) { color: var(--ink); background: var(--hover); }
+.pager button.cur { color: var(--seal); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.jump { width: 52px; height: 27px; padding: 0 6px; font-family: var(--mono); font-size: 12.5px; }
+
+/* ============ 概览（月度对账单 · 支持点击钻取） ============ */
+.ov-hero {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: 3px double var(--ink);
+  border-radius: var(--radius);
+  padding: 20px 24px 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.ov-hero .big {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 32px;
+  color: var(--ink);
+  line-height: 1;
+}
+.ov-hero .item { font-family: var(--serif); font-size: 13px; color: var(--ink-2); letter-spacing: 0.04em; }
+.ov-hero .item.clickable {
+  padding: 3px 8px;
+  margin: -3px -8px;
+  border-radius: var(--radius);
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.ov-hero .item.clickable:hover { background: var(--hover); color: var(--ink); }
+.ov-hero .item b { font-family: var(--mono); color: var(--ink); font-size: 15px; }
+.ov-hero .item .warn { color: var(--seal); }
+.ov-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+.ov-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+}
+.ov-card h3 {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.ov-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px;
+  border-radius: var(--radius);
+  font-size: 13.5px;
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.ov-row.clickable:hover { background: var(--hover); }
+.ov-row .name { display: flex; align-items: center; gap: 8px; width: 112px; flex: none; }
+.ov-row .amount { margin-left: auto; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.ov-row .cnt { font-family: var(--mono); font-size: 12px; color: var(--ink-2); width: 64px; text-align: right; }
+.ov-barwrap { flex: 1; height: 4px; background: var(--hover); border-radius: 1px; overflow: hidden; }
+.ov-bar { height: 100%; border-radius: 1px; }
+.ov-month { margin-top: 16px; }
+.ov-month h3 {
+  font-family: var(--serif);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+  margin-bottom: 10px;
+}
+.ov-calibers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.ov-caliber {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  text-align: left;
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.ov-caliber.clickable:hover { background: var(--hover); border-color: var(--line-strong); }
+.ov-caliber .lbl { font-family: var(--serif); font-size: 12.5px; color: var(--ink-2); letter-spacing: 0.08em; }
+.ov-caliber .amt { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 20px; margin: 6px 0 2px; color: var(--ink); }
+.ov-caliber .cnt { font-size: 12px; color: var(--ink-2); font-family: var(--mono); }
+
+/* ============ 设置页 ============ */
+.settings-table td { height: 52px; }
+.toolbar { display: flex; gap: 10px; padding: 14px; flex-wrap: wrap; align-items: center; }
+.toolbar .grow { flex: 1 1 220px; min-width: 0; }
+.toolbar .w240 { width: 240px; }
+.toolbar .w220 { width: 220px; }
+.toolbar .appselect { flex: none; }
+
+/* ============ 登录页 ============ */
+.login-wrap { min-height: 68vh; display: flex; align-items: center; justify-content: center; }
+.login-card {
+  width: 400px;
+  max-width: calc(100vw - 40px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 3px double var(--ink);
+  border-bottom: 3px double var(--ink);
+  border-radius: var(--radius);
+  padding: 36px 40px 28px;
+}
+.login-brand { text-align: center; }
+.login-brand .zh {
+  font-family: var(--serif);
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.42em;
+  margin-right: -0.42em;
+  line-height: 1.2;
+}
+.login-brand .en {
+  font-size: 10px;
+  letter-spacing: 0.5em;
+  margin-right: -0.5em;
+  margin-top: 4px;
+  color: var(--ink-2);
+  text-transform: uppercase;
+}
+.login-rule { height: 1px; background: var(--line); margin: 22px 0 18px; }
+.login-card h2 {
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.login-tip {
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--ink-2);
+  letter-spacing: 0.04em;
+  text-align: center;
+  margin-bottom: 16px;
+  line-height: 1.7;
+}
+.login-form .field { margin-bottom: 14px; }
+.login-form .field input { width: 100%; }
+.login-err { color: var(--seal); font-size: 12.5px; margin-bottom: 12px; text-align: center; }
+.login-note {
+  margin-top: 18px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 11.5px;
+  color: var(--ink-2);
+  letter-spacing: 0.1em;
+}
+.btn-block { width: 100%; justify-content: center; }
+
+/* 登录页：注册 / 登录切换 */
+.login-switch {
+  margin-top: 14px;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
+}
+.login-switch button {
+  padding: 2px;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--line);
+  text-underline-offset: 3px;
+}
+.login-switch button:hover { color: var(--seal); text-decoration-color: var(--seal); }
+
+/* 登录页：统一通行证 + 折叠的本地管理员登录（break-glass） */
+.login-card .btn.primary { margin-top: 2px; }
+.login-admin {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--line);
+}
+.login-admin summary {
+  cursor: pointer;
+  text-align: center;
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--ink-2);
+  letter-spacing: 0.08em;
+  list-style: none;
+}
+.login-admin summary::-webkit-details-marker { display: none; }
+.login-admin summary::before { content: "＋ "; }
+.login-admin[open] summary::before { content: "－ "; }
+.login-admin .login-form { margin-top: 16px; }

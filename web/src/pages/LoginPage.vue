@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
-import { LogIn, UserPlus } from "lucide-vue-next";
+import { LogIn, UserPlus, ChevronDown } from "lucide-vue-next";
 import api from "../api";
 import { store } from "../store";
 
@@ -94,40 +94,50 @@ async function submit() {
       <template v-if="loaded">
         <!-- 统一身份：主入口是通行证，本地表单收进「管理员登录」折叠块 -->
         <template v-if="ssoEnabled">
-          <h2>{{ title }}</h2>
-          <p class="login-tip">使用 Wayne Apps 通行证进入，无需再记一套密码。</p>
+          <div class="sso-entry">
+            <h2>{{ title }}</h2>
+            <p class="login-tip">使用 Wayne Apps 通行证进入，无需再记一套密码。</p>
 
-          <button class="btn primary btn-block" type="button" :disabled="busy" @click="goSso">
-            <LogIn /> 用通行证进入
-          </button>
+            <button class="btn primary btn-block sso-cta" type="button" :disabled="busy" @click="goSso">
+              <LogIn /> 用通行证进入
+            </button>
+          </div>
 
-          <details v-if="showLocalForm" class="login-admin">
-            <summary>{{ needsBootstrap ? "初始化管理员（本地）" : "管理员登录" }}</summary>
-            <form class="login-form" @submit.prevent="submit">
-              <div class="field">
-                <label>用户名</label>
-                <input v-model="username" type="text" autocomplete="username" @keyup.enter="submit">
-              </div>
-              <div class="field">
-                <label>密码{{ needsConfirm ? "（至少 8 位）" : "" }}</label>
-                <input v-model="password" type="password"
-                       :autocomplete="needsConfirm ? 'new-password' : 'current-password'"
-                       @keyup.enter="submit">
-              </div>
-              <div v-if="needsConfirm" class="field">
-                <label>确认密码</label>
-                <input v-model="confirm" type="password" autocomplete="new-password" @keyup.enter="submit">
-              </div>
-              <p v-if="error" class="login-err">{{ error }}</p>
-              <button class="btn primary btn-block" type="submit" :disabled="busy">
-                <LogIn v-if="!isRegister" />
-                <UserPlus v-else />
-                {{ needsBootstrap ? "创建并进入" : "登入" }}
-              </button>
-            </form>
+          <details v-if="showLocalForm" class="bp-details">
+            <summary class="bp-summary">
+              <span class="bp-label">{{ needsBootstrap ? "初始化管理员（本地）" : "管理员登录 · 应急入口" }}</span>
+              <ChevronDown class="bp-caret" />
+            </summary>
+            <div class="bp-body">
+              <p class="bp-tip">
+                {{ needsBootstrap
+                  ? "当前尚无管理员账号，可先用本地账号完成初始化。"
+                  : "仅在统一通行证暂时不可用时，使用本地管理员账号应急登录。" }}
+              </p>
+              <form class="login-form" @submit.prevent="submit">
+                <div class="field">
+                  <label>用户名</label>
+                  <input v-model="username" type="text" autocomplete="username" @keyup.enter="submit">
+                </div>
+                <div class="field">
+                  <label>密码{{ needsConfirm ? "（至少 8 位）" : "" }}</label>
+                  <input v-model="password" type="password"
+                         :autocomplete="needsConfirm ? 'new-password' : 'current-password'"
+                         @keyup.enter="submit">
+                </div>
+                <div v-if="needsConfirm" class="field">
+                  <label>确认密码</label>
+                  <input v-model="confirm" type="password" autocomplete="new-password" @keyup.enter="submit">
+                </div>
+                <p v-if="error" class="login-err">{{ error }}</p>
+                <button class="btn btn-block" type="submit" :disabled="busy">
+                  <LogIn v-if="!isRegister" />
+                  <UserPlus v-else />
+                  {{ needsBootstrap ? "创建并进入" : "登入" }}
+                </button>
+              </form>
+            </div>
           </details>
-
-          <p class="login-note">首次进入会自动分配公寓</p>
         </template>
 
         <!-- 本地登录模式（未接统一身份）：与原来完全一致 -->
@@ -177,3 +187,70 @@ async function submit() {
     </div>
   </div>
 </template>
+
+<style scoped>
+.sso-entry h2 {
+  margin-bottom: 10px;
+}
+.sso-entry .login-tip {
+  margin-bottom: 18px;
+}
+.sso-cta {
+  height: 40px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.bp-details {
+  margin-top: 22px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.bp-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-family: var(--serif);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  transition: color var(--dur-fast), background-color var(--dur-fast), border-color var(--dur-fast);
+}
+.bp-summary::-webkit-details-marker { display: none; }
+.bp-summary::before { content: none; }
+.bp-summary:hover {
+  color: var(--ink);
+  background: var(--hover);
+  border-color: var(--line);
+}
+.bp-details[open] .bp-summary {
+  color: var(--ink);
+  background: var(--surface-alt);
+  border-color: var(--line);
+}
+.bp-caret {
+  width: 14px;
+  height: 14px;
+  transition: transform 140ms var(--ease-out);
+}
+.bp-details[open] .bp-caret {
+  transform: rotate(180deg);
+}
+.bp-body {
+  margin-top: 14px;
+}
+.bp-tip {
+  margin-bottom: 12px;
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  text-align: center;
+}
+</style>

@@ -1,0 +1,209 @@
+/* ============================================================
+   布局：紧凑纸墨顶栏（方案 A · 单行 56px）、页面容器、页头、页脚
+   ============================================================ */
+
+/* ============ 紧凑纸墨顶栏（Header 56px） ============ */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.hdr-main {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 28px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--ink);
+  flex: none;
+}
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--seal);
+  border-radius: 2px;
+  color: var(--seal);
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.brand-name {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.2em;
+  margin-right: -0.2em;
+  line-height: 1.2;
+}
+
+.hdr-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  flex: none;
+}
+.hdr-nav a {
+  font-family: var(--serif);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 0 14px;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.hdr-nav a:hover { color: var(--ink); }
+.hdr-nav a.router-link-active {
+  color: var(--ink);
+  font-weight: 700;
+  border-bottom-color: var(--seal);
+}
+
+.hdr-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.hdr-company {
+  max-width: 220px;
+  min-width: 0;
+}
+.hdr-company .appselect,
+.hdr-company .as-trigger {
+  max-width: 100%;
+}
+.hdr-company .as-trigger > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.review-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--seal);
+  background: var(--seal-soft);
+  color: var(--seal);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.review-pill:hover { background: var(--hover); }
+.review-pill b { font-weight: 700; }
+.review-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--seal);
+  flex: none;
+}
+
+.userbtn {
+  font-family: var(--serif);
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+  padding: 5px 8px;
+  border-radius: var(--radius);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex: none;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.userbtn:hover { color: var(--seal); background: var(--hover); }
+
+/* ============ 页面骨架 ============ */
+.page { max-width: 1240px; margin: 0 auto; padding: 20px 28px 56px; }
+
+.page-head {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.page-head h1 {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.25;
+}
+.page-head .sub {
+  margin-top: 4px;
+  font-family: var(--serif);
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
+  color: var(--ink-2);
+}
+.page-head .sub .warn { color: var(--seal); }
+.page-head .btn-group { margin-left: auto; display: flex; gap: 8px; }
+
+.viewtoggle { display: flex; align-items: center; gap: 10px; }
+.vt {
+  font-family: var(--serif);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--ink-2);
+  padding: 2px 2px 4px;
+  border-bottom: 2px solid transparent;
+  transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+}
+.vt:hover { color: var(--ink); }
+.vt.active { color: var(--ink); font-weight: 700; border-bottom-color: var(--seal); }
+.viewtoggle .sep { color: var(--line); font-size: 13px; }
+
+.footnote {
+  margin-top: 14px;
+  font-family: var(--serif);
+  font-size: 12px;
+  color: var(--ink-2);
+  text-align: center;
+  letter-spacing: 0.12em;
+}
+
+/* ============ 页脚：ICP 备案号（备案要求，勿删） ============ */
+.site-foot {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 28px 28px;
+  text-align: center;
+}
+.site-foot a {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+.site-foot a:hover { color: var(--ink); border-bottom-color: var(--ink); }

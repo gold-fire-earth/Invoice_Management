@@ -6,6 +6,9 @@ from fastapi import APIRouter, Depends
 from auth import current_user
 from db import get_db
 
+from .files import (MAX_UPLOAD_BYTES, USER_STORAGE_QUOTA_BYTES,
+                    storage_used_bytes)
+
 router = APIRouter(prefix="/api/stats", tags=["stats"])
 
 
@@ -67,6 +70,10 @@ def stats(company_id: int | None = None,
         "needs_review": _one(db, owner, company_id, "i.needs_review = 1", [])["count"],
         "reimbursement": reimbursement,
         "types": group("i.type"),
+        # 前向兼容新增：当前用户附件用量与配额
+        "storage_used_bytes": storage_used_bytes(db, owner),
+        "storage_quota_bytes": USER_STORAGE_QUOTA_BYTES,
+        "max_upload_bytes": MAX_UPLOAD_BYTES,
         # 本月三个口径——同一张发票可能只落在其中一个口径下
         "month_breakdown": {
             "by_issue_date": _one(db, owner, company_id, "substr(i.issue_date, 1, 7) = ?", [month]),

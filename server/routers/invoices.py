@@ -2,7 +2,7 @@
 import sqlite3
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from auth import current_user
 from db import get_db
@@ -64,7 +64,7 @@ def _serialize(d: dict) -> dict:
 
 
 def build_filters(owner: int, company_id=None, month=None, period=None, type=None,
-                  status=None, substitute=None, q=None, trashed=False):
+                  status=None, substitute=None, q=None, trashed=False, needs_review=None):
     """列表与导出共用的 WHERE 构造（含 owner 隔离）。返回 (带 WHERE 的 SQL 片段, 参数)。"""
     where = ["i.deleted_at IS NOT NULL"] if trashed else ["i.deleted_at IS NULL"]
     params: list = [owner]
@@ -87,6 +87,9 @@ def build_filters(owner: int, company_id=None, month=None, period=None, type=Non
     if substitute is not None:
         where.append("i.is_substitute = ?")
         params.append(int(substitute))
+    if needs_review is not None:
+        where.append("i.needs_review = ?")
+        params.append(int(needs_review))
     if q:
         like = f"%{q.strip()}%"
         conds = ["i.invoice_number LIKE ?", "i.seller_name LIKE ?", "i.notes LIKE ?"]
@@ -156,6 +159,7 @@ def list_invoices(
     type: str | None = None,
     status: str | None = None,         # 报销状态
     substitute: bool | None = None,    # 替代票筛选
+    needs_review: bool | None = None,  # 待核对筛选
     q: str | None = None,              # 号码/销售方/金额/备注 模糊搜索
     trashed: bool = False,             # true = 只看回收站
     page: int = Query(1, ge=1),
@@ -164,7 +168,7 @@ def list_invoices(
     db=Depends(get_db),
 ):
     wsql, params = build_filters(me["id"], company_id, month, period, type, status,
-                                 substitute, q, trashed)
+                                 substitute, q, trashed, needs_review)
     total = db.execute(f"SELECT COUNT(*) FROM invoice i{wsql}", params).fetchone()[0]
     rows = db.execute(
         f"""SELECT i.* FROM invoice i{wsql}
@@ -177,6 +181,46 @@ def list_invoices(
     for d in items:
         d["files"] = files_map.get(d["id"], [])
     return {"items": items, "total": total, "page": page, "page_size": page_size}
+
+
+class BatchIn(BaseModel):
+    ids: list[int] = Field(..., max_length=500)
+    action: str                        # set_status / trash / mark_reviewed
+    reimbursement_status: str | None = None
+
+
+@router.post("/batch")
+def batch_invoices(body: BatchIn, me: dict = Depends(current_user), db=Depends(get_db)):
+    """单事务批量操作：改报销状态 / 移入回收站 / 标记已核对。
+
+    只更新当前用户名下在册发票；越权/不存在的 ID 静默忽略，返回真实更新计数。
+    """
+    ids = list(dict.fromkeys(body.ids))
+    if not ids:
+        raise HTTPException(422, "ids 不能为空")
+    marks = ",".join("?" * len(ids))
+    if body.action == "set_status":
+        if body.reimbursement_status not in REIMBURSE_STATUSES:
+            raise HTTPException(422, f"reimbursement_status 必须是 {REIMBURSE_STATUSES} 之一")
+        sql = (f"""UPDATE invoice SET reimbursement_status = ?
+                   WHERE id IN ({marks}) AND deleted_at IS NULL
+                     AND company_id IN (SELECT id FROM company WHERE owner_id = ?)""")
+        params = [body.reimbursement_status, *ids, me["id"]]
+    elif body.action == "trash":
+        sql = (f"""UPDATE invoice SET deleted_at = datetime('now', 'localtime')
+                   WHERE id IN ({marks}) AND deleted_at IS NULL
+                     AND company_id IN (SELECT id FROM company WHERE owner_id = ?)""")
+        params = [*ids, me["id"]]
+    elif body.action == "mark_reviewed":
+        sql = (f"""UPDATE invoice SET needs_review = 0
+                   WHERE id IN ({marks}) AND deleted_at IS NULL
+                     AND company_id IN (SELECT id FROM company WHERE owner_id = ?)""")
+        params = [*ids, me["id"]]
+    else:
+        raise HTTPException(422, "action 必须是 set_status / trash / mark_reviewed 之一")
+    with db:
+        cur = db.execute(sql, params)
+    return {"updated": cur.rowcount, "action": body.action}
 
 
 class ParseIn(BaseModel):
