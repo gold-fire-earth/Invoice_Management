@@ -7,7 +7,14 @@ import SettingsPage from "./pages/SettingsPage.vue";
 import LoginPage from "./pages/LoginPage.vue";
 import { store } from "./store";
 import api, { setSsoEnabled } from "./api";
-import "./app.css";
+import "./styles/tokens.css";
+import "./styles/base.css";
+import "./styles/layout.css";
+import "./styles/components.css";
+import "./styles/pages.css";
+import "./styles/responsive.css";
+
+document.documentElement.dataset.theme = store.theme;
 
 const router = createRouter({
   history: createWebHashHistory(),

@@ -12,6 +12,9 @@ from auth import (COOKIE_NAME, clear_fail, client_ip, create_session,
 from db import get_db, sweep_orphan_files, sweep_trashed
 from sso import SSO_ENABLED, local_login_allowed
 
+from .files import (MAX_UPLOAD_BYTES, USER_STORAGE_QUOTA_BYTES,
+                    storage_used_bytes)
+
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 MIN_PASSWORD_LEN = 8
@@ -102,6 +105,10 @@ def status(request: Request, db=Depends(get_db)):
             "login_url": "/auth/login",
             "logout_url": "/auth/logout",
         },
+        # 前向兼容新增：当前用户附件用量与配额（未登录为 0）
+        "storage_used_bytes": storage_used_bytes(db, me["id"]) if me else 0,
+        "storage_quota_bytes": USER_STORAGE_QUOTA_BYTES,
+        "max_upload_bytes": MAX_UPLOAD_BYTES,
     }
 
 

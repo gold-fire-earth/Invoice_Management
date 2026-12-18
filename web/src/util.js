@@ -1,3 +1,5 @@
+import { TYPE_CHAR_MAP } from "./constants";
+
 const CN_DIGITS = "〇一二三四五六七八九";
 const CN_MONTHS = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"];
 
@@ -19,10 +21,11 @@ export function todayCN() {
 }
 
 export function nowMonth() {
-  return new Date().toISOString().slice(0, 7);
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
 /** 发票类型 → 方标单字 */
 export function typeChar(type) {
-  return { "普票": "普", "专票": "专", "铁路电子客票": "铁", "航空行程单": "航" }[type] || "他";
+  return TYPE_CHAR_MAP[type] || "他";
 }

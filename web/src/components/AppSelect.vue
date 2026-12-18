@@ -61,13 +61,26 @@ function pick(o) {
 }
 function onKey(e) {
   if (!open.value) {
-    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openList(); }
+    if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      openList();
+    }
     return;
   }
-  if (e.key === "Escape") { e.preventDefault(); close(); }
-  else if (e.key === "ArrowDown") { e.preventDefault(); active.value = Math.min(active.value + 1, props.options.length - 1); }
-  else if (e.key === "ArrowUp") { e.preventDefault(); active.value = Math.max(active.value - 1, 0); }
-  else if (e.key === "Enter") { e.preventDefault(); if (active.value >= 0) pick(props.options[active.value]); }
+  if (e.key === "Escape") {
+    e.preventDefault();
+    e.stopPropagation();
+    close();
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault();
+    active.value = Math.min(active.value + 1, props.options.length - 1);
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    active.value = Math.max(active.value - 1, 0);
+  } else if (e.key === "Enter" && !e.isComposing) {
+    e.preventDefault();
+    if (active.value >= 0) pick(props.options[active.value]);
+  }
 }
 function onDoc(e) {
   if (open.value && !trigger.value?.contains(e.target) && !pop.value?.contains(e.target)) {
@@ -90,15 +103,32 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="appselect" :class="size">
-    <button ref="trigger" type="button" class="as-trigger" :aria-label="ariaLabel" @click="toggle" @keydown="onKey">
+    <button
+      ref="trigger"
+      type="button"
+      class="as-trigger"
+      :aria-label="ariaLabel"
+      aria-haspopup="listbox"
+      :aria-expanded="open"
+      @click="toggle"
+      @keydown="onKey"
+    >
       <span :class="{ dim: !current }">{{ current ? current.label : placeholder }}</span>
       <ChevronDown class="as-caret" :class="{ flip: open }" />
     </button>
     <Teleport to="body">
-      <div v-if="open" ref="pop" class="as-pop" :style="popStyle" @keydown="onKey">
-        <button v-for="(o, i) in options" :key="String(o.value)" type="button"
-                class="as-opt" :class="{ cur: o.value === modelValue, act: i === active }"
-                @click="pick(o)" @mousemove="active = i">
+      <div v-if="open" ref="pop" class="as-pop" role="listbox" :aria-label="ariaLabel" :style="popStyle" @keydown="onKey">
+        <button
+          v-for="(o, i) in options"
+          :key="String(o.value)"
+          type="button"
+          role="option"
+          :aria-selected="o.value === modelValue"
+          class="as-opt"
+          :class="{ cur: o.value === modelValue, act: i === active }"
+          @click="pick(o)"
+          @mousemove="active = i"
+        >
           {{ o.label }}
         </button>
       </div>

@@ -173,6 +173,7 @@ def export(
     type: str | None = None,
     status: str | None = None,
     substitute: bool | None = None,
+    needs_review: bool | None = None,
     q: str | None = None,
     me: dict = Depends(current_user),
     db=Depends(get_db),
@@ -189,7 +190,8 @@ def export(
             raise HTTPException(422, "ids 为空")
 
     rows = _rows(db, me["id"], id_list, company_id=company_id, month=month, period=period,
-                 type=type, status=status, substitute=substitute, q=q)
+                 type=type, status=status, substitute=substitute,
+                 needs_review=needs_review, q=q)
 
     title = "发票台账"
     if company_id:

@@ -1,0 +1,110 @@
+/* ============================================================
+   纸墨台账 2.0 · Design Tokens
+   唯一色值来源：所有业务样式必须走 CSS 变量（docs/DESIGN.md）
+   ============================================================ */
+
+:root {
+  /* 纸白主题（Light） */
+  --paper: #F5EFE0;
+  --surface: #FBF8F0;
+  --surface-alt: #F0E8D5;
+  --hover: #EDE4CE;
+  --ink: #1F1B16;
+  --ink-2: #685E4C;
+  --line: #DCD2BC;
+  --line-strong: #B8AC94;
+  --seal: #A5382E;
+  --seal-bg: #A5382E;
+  --seal-bg-hover: #8C2E26;
+  --seal-on: #FBF8F0;
+  --seal-soft: rgba(165, 56, 46, 0.09);
+  --doing: #2F4E6E;
+  --ok: #4A6B4F;
+  --backdrop: rgba(31, 27, 22, 0.36);
+  --shadow-pop: 0 8px 24px rgba(31, 27, 22, 0.14);
+
+  /* 字体三分工 */
+  --serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", ui-monospace, "Menlo", "Consolas", monospace;
+
+  /* 圆角与动效 */
+  --radius: 4px;
+  --radius-sm: 2px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 120ms;
+  --dur-pop: 150ms;
+  --dur-modal: 180ms;
+}
+
+html[data-theme="dark"] {
+  /* 夜账主题（Dark）：--seal 文本色与 --seal-bg 主按钮填充色解耦 */
+  --paper: #171511;
+  --surface: #201D17;
+  --surface-alt: #27231B;
+  --hover: #2A251C;
+  --ink: #ECE4D2;
+  --ink-2: #A0947E;
+  --line: #393226;
+  --line-strong: #52493A;
+  --seal: #E0756D;
+  --seal-bg: #B54036;
+  --seal-bg-hover: #C74B40;
+  --seal-on: #FBF8F0;
+  --seal-soft: rgba(224, 117, 109, 0.14);
+  --doing: #8FB0DE;
+  --ok: #8FBF9A;
+  --backdrop: rgba(10, 9, 7, 0.62);
+  --shadow-pop: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+/* ============ 浏览器表面样式 ============ */
+::selection {
+  background: var(--seal-soft);
+  color: var(--ink);
+}
+
+html {
+  caret-color: var(--seal);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+a,
+u {
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--line-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
